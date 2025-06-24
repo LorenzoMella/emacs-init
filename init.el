@@ -797,10 +797,12 @@ MExclude files with regexp: ")
     (add-hook 'dashboard-after-initialize-hook #'hl-line-mode)
     (add-hook 'dashboard-after-initialize-hook #'dashboard-jump-to-recents)
     (add-hook 'dashboard-mode-hook #'hl-line-mode)
-    (add-hook 'dashboard-mode-hook #'dashboard-jump-to-recents)
-    (if (boundp 'dashboard-footer-messages)
-	(customize-set-variable 'dashboard-footer-messages '(nil))
-      (dashboard-set-footer nil)))
+    (add-hook 'dashboard-mode-hook #'dashboard-jump-to-recents))
+  (if (boundp 'dashboard-startupify-list)
+      (customize-set-variable
+       'dashboard-startupify-list
+       (remove 'dashboard-insert-footer dashboard-startupify-list))
+    (customize-set-variable 'dashboard-set-footer nil))
   :bind
   (:map dashboard-mode-map
    ("n" . dashboard-next-line)

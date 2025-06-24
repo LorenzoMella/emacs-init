@@ -21,11 +21,11 @@
 
 
 ;; Face families meant to replace the placeholder fonts specified in faces.el
-(defvar *face-fixed-pitch-family* "Monospace")
+(defvar *face-fixed-pitch-family* "Adwaita Mono")
 
-(defvar *face-fixed-pitch-serif-family* "Serif")
+(defvar *face-fixed-pitch-serif-family* "Iosevka Slab")
 
-(defvar *face-variable-pitch-family* "Sans Serif")
+(defvar *face-variable-pitch-family* "Adwaita Sans")
 
 ;; Binaries and paths
 (defvar *shell-binary* (getenv "SHELL") ; using the default for the current user
@@ -53,10 +53,19 @@
 (defvar *scheme-binary* "guile"
   "Path to the Scheme interpreter of choice.")
 
-(defvar *additional-man-paths*
-  '("/usr/local/share/man" "/opt/local/share/man"))
+(defvar *additional-include-paths*
+  '("~/.local/include"
+    "/opt/local/include"
+    "/usr/local/include"
+    "/Library/Developer/CommandLineTools/usr/include/c++/v1/"))
 
-(defvar *additional-texinfo-paths* '("/usr/local/share/info" "/opt/local/share/info")
+(defvar *additional-man-paths*
+  '("/usr/local/share/man"
+    "/opt/local/share/man"))
+
+(defvar *additional-texinfo-paths*
+  '("/usr/local/share/info"
+    "/opt/local/share/info")
   "List of the nonstandard texinfo paths.")
 
 (defvar *additional-python-source-paths* '("~/.local/lib/local-packages/")
@@ -117,7 +126,7 @@
 (defvar *gc-bytes* (* 50 1024 1024) ; 50MB
   "Preferred heap threshold size to start garbage collection.")
 
-(defvar *custom-file-name* "custom-file.el"
+(defvar *custom-file-name* (expand-file-name "custom-file.el" user-emacs-directory)
   "`customize' will save its settings in this file.
 Set it to nil to append to this file.")
 
@@ -353,10 +362,10 @@ MExclude files with regexp: ")
 
 ;; Initial frame fix under Gnome
 (when (and (memq (window-system) '(x pgtk))
-	   (string= (getenv "DESKTOP_SESSION") "gnome"))
+	   (string-match-p "gnome" (getenv "DESKTOP_SESSION")))
   (customize-set-variable 'initial-frame-alist
-			  '((width . 90) (height . 45)))
-  (set-frame-size nil 90 45))
+			  '((width . 90) (height . 35)))
+  (set-frame-size nil 90 35))
 
 ;; General keybindings
 
@@ -640,7 +649,8 @@ MExclude files with regexp: ")
  (add-to-list 'default-frame-alist (cons 'alpha *transparency-alpha*)))
 
 ;; Replace the default scratch message
-(customize-set-variable 'initial-scratch-message (lm/string-from-file *initial-scratch-message*))
+(when (file-exists-p *initial-scratch-message*)
+  (customize-set-variable 'initial-scratch-message (lm/string-from-file *initial-scratch-message*)))
 
 ;; Convert non-visible ^L (form feed) into a horizontal line
 (use-package page-break-lines
@@ -1181,7 +1191,7 @@ when called interactively."
 	  (string-join
 	   (mapcar #'expand-file-name *additional-python-source-paths*)
 	   path-separator))
-  (when *python-virtual-environment-home-path* ; FIXME  why use `when'?
+  (when *python-virtual-environment-home-path*
     ;; The easiest way to let pyvenv etc. know where to create virtual environments
     (setenv "WORKON_HOME" (expand-file-name *python-virtual-environment-home-path*))))
 
@@ -1269,10 +1279,7 @@ when called interactively."
   :config
   (add-to-list 'company-backends #'company-c-headers)
   ;; Ad-hoc config (should cover most cases)
-  (dolist (path '("~/.local/include"
-		  "/opt/local/include"
-		  "/usr/local/include"
-		  "/Library/Developer/CommandLineTools/usr/include/c++/v1/"))
+  (dolist (path *additional-include-paths*)
     (add-to-list 'company-c-headers-path-system (expand-file-name path))))
 
 ;; ccls: C/C++ backend for LSP

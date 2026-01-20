@@ -34,7 +34,7 @@
 (defvar *python-interpreter-binary* "python"
   "Preferred Python interpreter.")
 
-(defvar *python-lsp-server-binary* "~/.local/bin/pylsp"
+(defvar *python-lsp-server-binary* "pylsp"
   "Path to the chosen Python LSP Server executable.")
 
 (defvar *typescript-language-server-binary*
@@ -1191,7 +1191,7 @@ when called interactively."
 	  (string-join
 	   (mapcar #'expand-file-name *additional-python-source-paths*)
 	   path-separator))
-  (when *python-virtual-environment-home-path*
+  (when (file-directory-p *python-virtual-environment-home-path*)
     ;; The easiest way to let pyvenv etc. know where to create virtual environments
     (setenv "WORKON_HOME" (expand-file-name *python-virtual-environment-home-path*))))
 

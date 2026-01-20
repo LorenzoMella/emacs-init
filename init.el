@@ -44,7 +44,7 @@
 (defvar *gdb-binary* "gdb"
   "Path to gdb executable.")
 
-(defvar *c/c++-lsp-server-binary* "ccls"
+(defvar *c/c++-lsp-server-binary* "clangd"
   "Path to the chose C/C++ etc. LSP server executable.")
 
 (defvar *lisp-binary* "sbcl"
@@ -1243,14 +1243,23 @@ when called interactively."
 
 ;; C/C++ configuration and ccls
 
-(use-package cc-mode
-  :bind
-  (:map c-mode-map ("<f5>" . compile)
-   :map c++-mode-map ("<f5>" . compile)))
-
-
 (defun lm/untabified-indent ()
   (indent-tabs-mode -1))
+
+(defun lm/c-set-default-style ()
+  (c-set-style "stroustrup"))
+
+(use-package cc-mode
+  :hook
+  ((c-mode c++-mode c-or-c++-mode) . lm/untabified-indent)
+  ((c-mode c++-mode c-or-c++-mode) . lm/c-set-default-style)
+  :bind
+  (:map c-mode-map
+	("<f7>" . compile)
+	("<f5>" . gud-gdb)
+	:map c++-mode-map
+	("<f7>" . compile)
+	("<f5>" . gud-gdb)))
 
 (use-package c-ts-mode
   :hook
@@ -1261,12 +1270,24 @@ when called interactively."
   (c-ts-mode-indent-offset 4)
   (c-ts-mode-indent-style 'bsd)
   :bind
-  (:map c-ts-mode-map ("<f5>" . compile)
-	:map c++-ts-mode-map ("<f5>" . compile)))
+  (:map c-ts-mode-map
+	("<f7>" . compile)
+	("<f5>" . gud-gdb)
+   :map c++-ts-mode-map
+	("<f7>" . compile)
+	("<f5>" . gud-gdb))
+  ;; :config
+  ;; TODO The problem of feint-overwriting completions could be solved customizing
+  ;; `company-capf-disabled-functions'. Worth a look.
+  ;; Also here: https://github.com/minad/corfu/discussions/400
+  ;; (setq-local company-backends (remq 'company-dabbrev company-backends))
+  )
 
 (use-package make-mode
   :bind
-   (:map makefile-mode-map ("<f5>" . compile)))
+  (:map makefile-mode-map
+	("<f7>" . compile)
+	("<f5>" . gud-gdb)))
 
 (use-package compile
   :custom
@@ -1277,12 +1298,14 @@ when called interactively."
   :ensure t
   :after company
   :config
-  (add-to-list 'company-backends #'company-c-headers)
+  (add-to-list 'company-backends 'company-c-headers)
   ;; Ad-hoc config (should cover most cases)
   (dolist (path *additional-include-paths*)
     (add-to-list 'company-c-headers-path-system (expand-file-name path))))
 
 ;; ccls: C/C++ backend for LSP
+;; (enabled when `*c/c++-lsp-server-binary*' evaluates to "ccls"
+;; or a path to the ccls executable)
 (use-package ccls
   :ensure t
   :custom

@@ -103,9 +103,16 @@
 (defvar *additional-auto-modes*
   '(("\\.godot\\'" . conf-windows-mode)
     ("[Mm]akefile\\'" . makefile-gmake-mode)
+    ("CMakeLists\\.txt\\'" . cmake-ts-mode)
+    ("\\.cmake\\'" . cmake-ts-mode)
     ("\\.clang-format\\'" . yaml-ts-mode)
+    ("\\.inl\\'" . c-or-c++-mode)
+    ("\\.lua\\'" . lua-ts-mode)
     ("\\.aws/credentials\\'" . conf-mode)
     ("\\.pgpass\\'" . conf-mode)
+    ("openbox/\\(autostart\\|environment\\)\\'" . shell-script-mode)
+    ("\\.xml\\'" . sgml-mode)
+    ("systemd/.*\\.\\(target\\|service\\|timer\\|mount\\|socket\\)\\'" . conf-windows-mode)
     ("\\.sbclrc\\'" . lisp-mode)))
 
 (defvar *sql-product* 'postgres

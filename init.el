@@ -1316,6 +1316,13 @@ when called interactively."
   :custom
   (gud-gdb-command-name *gdb-binary*))
 
+(use-package glsl-mode
+  :ensure t
+  :hook
+  (glsl-mode . lm/untabified-indent)
+  ;; `glsl-mode' uses the `cc-mode' engine
+  (glsl-mode . lm/c-set-default-style))
+
 ;; Common Lisp support
 
 (use-package slime

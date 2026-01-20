@@ -7,14 +7,6 @@
 ;; Commentary:
 
 
-(defun lm/string-from-file (path)
-  "Returns the content of a text file as a string."
-  (save-excursion
-    (with-temp-buffer
-      (insert-file-contents path)
-      (buffer-string))))
-
-
 ;;;
 ;;; Quick-access to user-defined variables
 ;;;
@@ -361,13 +353,6 @@ MExclude files with regexp: ")
 ;;;
 
 
-;; Initial frame fix under Gnome
-(when (and (memq (window-system) '(x pgtk))
-	   (string-match-p "gnome" (getenv "DESKTOP_SESSION")))
-  (customize-set-variable 'initial-frame-alist
-			  '((width . 90) (height . 35)))
-  (set-frame-size nil 90 35))
-
 ;; General keybindings
 
 (require 'bind-key)  ; this is a `use-package' dependency so it should be already loaded
@@ -641,21 +626,37 @@ MExclude files with regexp: ")
 
 ;; TODO Set up `move-frame-functions' to correctly update the fullscreen position when switching screens
 
-;; System-dependent visual replacement for the beep warning sound
-;; (alternatively, check the mode-line-bell package)
-(customize-set-variable 'visible-bell t)
 
-;; Resize window pixel-wise with mouse
-(customize-set-variable 'frame-resize-pixelwise t)
+(use-package emacs
+  :preface
 
-;; Optionally transparent frame
-(customize-set-variable
- 'default-frame-alist
- (add-to-list 'default-frame-alist (cons 'alpha *transparency-alpha*)))
+  (defun lm/string-from-file (path)
+  "Returns the content of a text file as a string."
+  (save-excursion
+    (with-temp-buffer
+      (insert-file-contents path)
+      (buffer-string))))
 
-;; Replace the default scratch message
-(when (file-exists-p *initial-scratch-message*)
-  (customize-set-variable 'initial-scratch-message (lm/string-from-file *initial-scratch-message*)))
+  :custom
+  (line-spacing *global-line-spacing*)
+  (frame-resize-pixelwise t
+			  "Resize window pixel-wise with mouse")
+  (visible-bell t
+		"System-dependent visual replacement for the beep warning
+sound (alternatively, check the mode-line-bell package)")
+  :config
+  (setf (alist-get 'alpha initial-frame-alist) *transparency-alpha*)
+  (setf (alist-get 'alpha default-frame-alist) *transparency-alpha*)
+  ;; Replace the default scratch message
+  (when (file-exists-p *initial-scratch-message*)
+    (customize-set-variable
+     'initial-scratch-message
+     (lm/string-from-file *initial-scratch-message*)))
+  ;; Initial frame fix under Gnome
+  (when (and (memq (window-system) '(x pgtk))
+	     (string-match-p "gnome" (getenv "DESKTOP_SESSION")))
+    (set-frame-width nil 90)
+    (set-frame-height nil 35)))
 
 ;; Convert non-visible ^L (form feed) into a horizontal line
 (use-package page-break-lines
@@ -709,8 +710,6 @@ MExclude files with regexp: ")
   :custom-face
   (custom-variable-obsolete
    ((t (:inherit custom-variable-tag :strike-through t :weight normal)))))
-
-(customize-set-variable 'line-spacing *global-line-spacing*)
 
 
 ;;;

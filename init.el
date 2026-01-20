@@ -77,7 +77,6 @@
 (defvar *tree-sitter-language-sources*
   ;; entries are of the form (LANG . (URL REVISION SOURCE-DIR CC C++)), with the
   ;; cdr (CC C++) optional
-  ;; TODO Add json
   '((bash "https://github.com/tree-sitter/tree-sitter-bash.git" "master" "src")
     (c "https://github.com/tree-sitter/tree-sitter-c.git" "master" "src")
     (cpp "https://github.com/tree-sitter/tree-sitter-cpp.git" "master" "src")
@@ -86,8 +85,10 @@
     (html "https://github.com/tree-sitter/tree-sitter-html.git" "master" "src")
     (css "https://github.com/tree-sitter/tree-sitter-css.git" "master" "src")
     (javascript "https://github.com/tree-sitter/tree-sitter-javascript.git" "master" "src")
-    (json "https://github.com/tree-sitter/tree-sitter-json.git")
-    (python "https://github.com/tree-sitter/tree-sitter-python.git" "master" "src"))
+    (json "https://github.com/tree-sitter/tree-sitter-json.git" "master" "src")
+    (lua "https://github.com/tree-sitter-grammars/tree-sitter-lua.git" "main" "src")
+    (python "https://github.com/tree-sitter/tree-sitter-python.git" "master" "src")
+    (yaml "https://github.com/tree-sitter-grammars/tree-sitter-yaml.git" "master" "src"))
   "Grammar retrieval information to populate `treesit-language-source-alist'.")
 
 (defvar *org-babel-active-languages* '(jupyter lisp python R shell sql)

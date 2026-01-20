@@ -130,6 +130,10 @@
 (defvar *ein-image-viewer* "/usr/bin/open -a Preview"
   "Image viewing program used by the EIN package (with options).")
 
+(defvar *godot-app-path*
+  "~/.local/bin/Redot_v4.3.1-stable_linux.x86_64/Redot_v4.3.1-stable_linux.x86_64"
+  "Path to the Godot or Godot fork executable.")
+
 ;; Other settings
 (defvar *gc-bytes* (* 50 1024 1024) ; 50MB
   "Preferred heap threshold size to start garbage collection.")
@@ -138,7 +142,7 @@
   "`customize' will save its settings in this file.
 Set it to nil to append to this file.")
 
-(defvar *transparency-alpha* 98
+(defvar *transparency-alpha* 100
   "Frame transparency alpha parameter.")
 
 (defvar *global-line-spacing* 0.2
@@ -222,8 +226,8 @@ and line truncation."
 (defun lm/adjust-transparency (alpha &optional frame)
   "Quick interactive transparency adjustment."
   (interactive "NEnter alpha level: ")
-  (if (and (not (version< emacs-version "29"))
-	   (eq (window-system) 'x))
+  (if (or (version< emacs-version "29")
+	  (not (eq (window-system) 'x)))
       (set-frame-parameter frame 'alpha-background alpha)
     (set-frame-parameter frame 'alpha alpha)))
 
@@ -240,6 +244,8 @@ that have been moved to the Bin."
     (directory-file-name (expand-file-name path)))))
 
 (defun lm/browse-url-of-dired-marked-files (&optional secondary)
+  "Similar to `browse-url-of-dired-file', and identical on a sigle file.
+But when files are marked, it opens all of them appropriately."
   (interactive "P")
   (dolist (file (dired-get-marked-files nil nil nil nil t))
     (let ((browse-url-browser-function
@@ -299,19 +305,6 @@ MExclude files with regexp: ")
       (vterm-other-window arg)
     (vterm arg)))
 
-(defun lm/kill-buffer-other-window ()
-  (interactive)
-  (kill-buffer (window-buffer (other-window-for-scrolling))))
-
-(defalias 'kill-buffer-other-window #'lm/kill-buffer-other-window)
-
-(defun lm/kill-buffer-other-window (&optional count)
-  (interactive)
-  (unless count
-    (setq count 1))
-  (save-excursion
-    (kill-buffer (window-buffer (next-window nil -1)))))
-
 
 ;;;
 ;;; Package management
@@ -329,8 +322,8 @@ MExclude files with regexp: ")
 ;; Package management will be handled by use-package
 (when (and (version< emacs-version "29.0.60")
 	   (not (package-installed-p 'use-package)))
-    (package-refresh-contents)
-    (package-install 'use-package))
+  (package-refresh-contents)
+  (package-install 'use-package))
 
 ;; Keep ELPA keys up to date
 (use-package gnu-elpa-keyring-update
@@ -377,7 +370,7 @@ MExclude files with regexp: ")
 
 ;; General keybindings
 
-(require 'bind-key)  ; this is a `use-package' dependency so it should be loaded anyway
+(require 'bind-key)  ; this is a `use-package' dependency so it should be already loaded
 
 ;; Unbind toxic MacOS keybindings
 (when (eq (window-system) 'ns)
@@ -394,6 +387,7 @@ MExclude files with regexp: ")
   (bind-key "s-u" #'revert-buffer))
 
 ;; Remap the insert-char shortcuts
+(unbind-key "s-8")
 (bind-key "s-8" 'iso-transl-ctl-x-8-map key-translation-map)
 
 ;; Window-resizing keybindings
@@ -479,7 +473,11 @@ MExclude files with regexp: ")
       (side . bottom)
       (slot . 0)
       (dedicated . t)
-      (window-parameters . ((no-other-window . t)))))))
+      (window-parameters . ((no-other-window . t))))
+     ("\\*gud-.*\\*"
+      (display-buffer-reuse-window
+       display-buffer-use-some-window)
+      ((dedicated . t))))))
 
 ;; Whitespace
 (use-package whitespace
@@ -517,7 +515,6 @@ MExclude files with regexp: ")
 (use-package dired
   :bind
   (:map dired-mode-map
-    ("r" . lm/dired-find-file-read-only)
     ("C-c a" . auto-revert-mode)
     ("<mouse-2>" . dired-find-file))
   :custom
@@ -1380,7 +1377,9 @@ when called interactively."
 	("C-c <" . gdscript-indent-shift-left)
 	("C-c >" . gdscript-indent-shift-right))
   :custom
-  (gdscript-use-tab-indents t))
+  (gdscript-use-tab-indents t)
+  (gdscript-godot-executable
+   (expand-file-name *godot-app-path*)))
 
 
 ;;;

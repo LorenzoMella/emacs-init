@@ -1056,7 +1056,11 @@ sound (alternatively, check the mode-line-bell package)")
   :ensure t
   :bind
   (:map eglot-mode-map
-    ("S-<f6>" . eglot-rename))
+    ("S-<f6>" . eglot-rename)
+    ("C-c e e" . eglot)
+    ("C-c e r" . eglot-reconnect)
+    ("C-c e s" . eglot-shutdown)
+    ("C-c e f" . eglot-format))
   :hook
   ((gdscript-mode gdscript-ts-mode) . eglot-ensure)
   ((c-mode c-ts-mode c++-mode c++-ts-mode) . eglot-ensure)

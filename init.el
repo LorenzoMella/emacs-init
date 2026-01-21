@@ -755,11 +755,16 @@ sound (alternatively, check the mode-line-bell package)")
 	       (mapcar #'expand-file-name *additional-man-paths*))
 	 path-separator))
 
+(use-package term
+  :preface
 
-;; Automate the interactive shell query of ansi-term
-(advice-add 'ansi-term :filter-args #'(lambda (shell-name)
-					(interactive (list *shell-binary*))
-					shell-name))
+  (defun lm/preselect-shell-binary (shell-name)
+    (interactive (list *shell-binary*))
+    shell-name)
+
+  :init
+  ;; Automate the interactive shell query of ansi-term
+  (advice-add 'ansi-term :filter-args #'lm/preselect-shell-binary))
 
 (use-package vterm
   :ensure t
@@ -1085,12 +1090,6 @@ sound (alternatively, check the mode-line-bell package)")
 
 ;; ESS - Emacs Speaks Statistics: R and R Markdown suite
 
-(defun insert-pipe ()
-  "Insert the pipe (%>%) operator at point, as defined by the magrittr
-package."
-  (interactive)
-  (insert "%>% "))
-
 ;; Automate the pdf rendering of R Markdown projects
 (defun rmarkdown-render (filename)
   "Run rmarkdown::render on the chosen file.
@@ -1103,6 +1102,12 @@ must be installed at a minimum."
   (message "... done!"))
 
 (use-package ess
+  :preface
+  (defun insert-pipe ()
+    "Insert the pipe (%>%) operator at point, as defined by the magrittr
+package."
+    (interactive)
+    (insert "%>% "))
   :ensure t
   :custom
   (ess-use-ido nil)
@@ -1250,10 +1255,12 @@ when called interactively."
 (defun lm/untabified-indent ()
   (indent-tabs-mode -1))
 
-(defun lm/c-set-default-style ()
-  (c-set-style "stroustrup"))
-
 (use-package cc-mode
+  :preface
+
+  (defun lm/c-set-default-style ()
+    (c-set-style "stroustrup"))
+
   :hook
   ((c-mode c++-mode c-or-c++-mode) . lm/untabified-indent)
   ((c-mode c++-mode c-or-c++-mode) . lm/c-set-default-style)

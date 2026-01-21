@@ -36,27 +36,37 @@
 (global-set-key [remap downcase-word] #'downcase-dwim)
 (global-set-key [remap upcase-word] #'upcase-dwim)
 
-;; Ido and Fido/iComplete narrowing
+;; Ido and Fido (iComplete) narrowing
+(defun lm/fido-next-page ()
+  (interactive)
+  (dotimes (i (window-height (minibuffer-window)))
+    (icomplete-forward-completions)))
 
-(ido-mode)
-(ido-everywhere)
+(defun lm/fido-prev-page ()
+  (interactive)
+  (dotimes (i (window-height (minibuffer-window)))
+    (icomplete-backward-completions)))
 
-(if (boundp 'fido-mode)	; fido is just icomplete with ido behavior (introduced in Emacs 27?)
-    (if (boundp 'fido-vertical-mode)
-	(fido-vertical-mode)
-      (fido-mode))		      ; (fido-vertical-mode introduced in Emacs 28.1)
-  (if (boundp 'icomplete-vertical-mode)
-      (icomplete-vertical-mode)	      ; (icomplete-vertical-mode introduced in Emacs 28.1)
-    (icomplete-mode)))
-
-(customize-set-variable 'ido-decorations '("\n-> " "" "\n" ""
+;; Fido Mode is a de-facto replacement for Ido, and also takes care of most other completions.
+;; Fido Vertical behaves very close to Ivy+Counsel (not distributed with Emacs) and is available with Emacs 28.1.
+;; Ido is configured in a vertical fashion, as a fallback.
+(cond ((boundp 'fido-vertical-mode)
+       (fido-vertical-mode)
+       (define-key icomplete-fido-mode-map (kbd "C-v") #'lm/fido-next-page)
+       (define-key icomplete-fido-mode-map (kbd "M-v") #'lm/fido-prev-page))
+      ((boundp 'fido-mode)
+       (fido-mode))
+      (t
+       (ido-mode)
+       (ido-everywhere)
+       (icomplete-mode)
+       (customize-set-variable 'ido-decorations '("\n-> " "" "\n" ""
 					   " [" "]" " [No match]"
 					   " [Matched]" " [Not readable]"
 					   " [Too big]" " [Confirm]"
 					   " [" "]"))
-
-(define-key ido-common-completion-map (kbd "C-n") #'ido-next-match)
-(define-key ido-common-completion-map (kbd "C-p") #'ido-prev-match)
+       (define-key ido-common-completion-map (kbd "C-n") #'ido-next-match)
+       (define-key ido-common-completion-map (kbd "C-p") #'ido-prev-match)))
 
 ;; Dired configuration
 

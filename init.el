@@ -79,6 +79,7 @@
     (javascript "https://github.com/tree-sitter/tree-sitter-javascript.git" "master" "src")
     (json "https://github.com/tree-sitter/tree-sitter-json.git" "master" "src")
     (lua "https://github.com/tree-sitter-grammars/tree-sitter-lua.git" "main" "src")
+    (odin "https://github.com/tree-sitter-grammars/tree-sitter-odin.git" "master" "src")
     (python "https://github.com/tree-sitter/tree-sitter-python.git" "master" "src")
     (yaml "https://github.com/tree-sitter-grammars/tree-sitter-yaml.git" "master" "src"))
   "Grammar retrieval information to populate `treesit-language-source-alist'.")
@@ -99,6 +100,7 @@
     ("\\.cmake\\'" . cmake-ts-mode)
     ("\\.clang-format\\'" . yaml-ts-mode)
     ("\\.inl\\'" . c-or-c++-mode)
+    ("\\.odin\\'" . odin-mode)
     ("\\.lua\\'" . lua-ts-mode)
     ("\\.aws/credentials\\'" . conf-mode)
     ("\\.pgpass\\'" . conf-mode)
@@ -1066,6 +1068,7 @@ sound (alternatively, check the mode-line-bell package)")
   ((c-mode c-ts-mode c++-mode c++-ts-mode) . eglot-ensure)
   ((gdscript-mode gdscript-ts-mode) . eglot-ensure)
   ((js-mode js-ts-mode js2-mode) . eglot-ensure)
+  (odin-mode . eglot-ensure)
   ((python-mode python-ts-mode) . eglot-ensure)
   :config
   (add-to-list 'eglot-server-programs `(c-mode ,*c/c++-lsp-server-binary*))
@@ -1341,6 +1344,12 @@ when called interactively."
   (glsl-mode . lm/untabified-indent)
   ;; `glsl-mode' uses the `cc-mode' engine
   (glsl-mode . lm/c-set-default-style))
+
+;; Odin support
+
+(use-package odin-mode
+  :load-path "~/.local/share/emacs/lisp/"
+  :commands odin-mode)
 
 ;; Common Lisp support
 

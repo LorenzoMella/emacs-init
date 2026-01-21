@@ -1,6 +1,6 @@
 ;;;  init.el --- Personal init configuration for general use, C/C++ programming, Python, Lisp, and R -*- lexical-binding: t; coding: utf-8 -*-
 
-;;  Copyright (C) 2021-2025 Lorenzo Mella
+;;  Copyright (C) 2021-2026 Lorenzo Mella
 
 ;;  Author: Lorenzo Mella <lorenzo.mella@yahoo.com>
 
@@ -1010,12 +1010,17 @@ sound (alternatively, check the mode-line-bell package)")
   (company-minimum-prefix-length 1)
   :hook
   (prog-mode . company-mode)
-  (prog-mode . yas-minor-mode))
+  (prog-mode . yas-minor-mode)
+  :config
+  ;; conflicts with eglot+clangd
+  (customize-set-variable 'company-backends
+    (remq 'company-clang company-backends)))
 
 ;; Eldoc configuration
 (use-package eldoc
   :custom
-  (eldoc-echo-area-prefer-doc-buffer t))
+  (eldoc-echo-area-prefer-doc-buffer t)
+  (eldoc-documentation-strategy 'eldoc-documentation-compose-eagerly))
 
 ;; RealGUD configuration
 (use-package realgud
@@ -1079,7 +1084,8 @@ sound (alternatively, check the mode-line-bell package)")
   (add-to-list 'eglot-server-programs `(js-ts-mode ,*typescript-language-server-binary*))
   (add-to-list 'eglot-server-programs `(js2-mode ,*typescript-language-server-binary*))
   (add-to-list 'eglot-server-programs `(python-mode ,*python-lsp-server-binary*))
-  (add-to-list 'eglot-server-programs `(python-ts-mode ,*python-lsp-server-binary*)))
+  (add-to-list 'eglot-server-programs `(python-ts-mode ,*python-lsp-server-binary*))
+  (add-to-list 'eglot-server-programs '(gdscript-ts-mode "localhost" 6008)))
 
 ;; SQL configuration
 (use-package sql-indent
@@ -1285,9 +1291,7 @@ when called interactively."
 
 (use-package c-ts-mode
   :hook
-  (c-ts-mode . lm/untabified-indent)
-  (c++-ts-mode . lm/untabified-indent)
-  (c-or-c++-ts-mode . lm/untabified-indent)
+  ((c-ts-mode c++-ts-mode c-or-c++-ts-mode) . lm/untabified-indent)
   :custom
   (c-ts-mode-indent-offset 4)
   (c-ts-mode-indent-style 'bsd)

@@ -1,6 +1,6 @@
 ;;  root-init.el --- A minimal terminal-based Emacs init configuration for root users
 ;;  Author: Lorenzo Mella <lorenzo.mella@hotmail.it>
-;;  Copyright (C) 2021-2025 Lorenzo Mella
+;;  Copyright (C) 2021-2026 Lorenzo Mella
 
 
 ;; The configuration only relies on a basic Emacs (25+) installation. No packages from external repos are used.
@@ -9,12 +9,16 @@
 ;; Basic QOL modifications
 
 (column-number-mode)
-(delete-selection-mode)
-(customize-set-variable 'find-file-visit-truename t
-			"When opening symlinks, associate the linked-file filename to the buffer")
 
-(customize-set-variable 'help-window-select t
-			"Switch focus to a help window automatically, when created")
+(delete-selection-mode)
+
+(customize-set-variable
+ 'find-file-visit-truename t
+ "When opening symlinks, associate the linked-file filename to the buffer")
+
+(customize-set-variable
+ 'help-window-select t
+ "Switch focus to a help window automatically, when created")
 
 ;; Time display on the mode-line
 
@@ -75,7 +79,7 @@
 (dolist (mode (list #'subword-mode
 		    #'show-paren-mode
 		    (if (version< emacs-version "26.1")
-			#'linum-mode ; display-line-numbers optionally replaces linum starting from Emacs 26.1
+			#'linum-mode ; display-line-numbers replaces linum starting from Emacs 26.1
 		      #'display-line-numbers-mode)
 		    #'electric-pair-local-mode))
   (add-hook 'prog-mode-hook mode))

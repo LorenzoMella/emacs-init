@@ -90,7 +90,7 @@
 (defvar *texlive-bin-path* "/usr/bin"
   "Path to the TeXlive binaries.")
 
-(defvar *additional-bin-paths* '("~/.local/bin" "/opt/local/bin" "/usr/local/bin")
+(defvar *additional-bin-paths* '("~/.local/bin" "/usr/lib/odin" "/opt/local/bin" "/usr/local/bin")
   "List of paths to additional binaries.")
 
 (defvar *additional-auto-modes*
@@ -1355,8 +1355,28 @@ when called interactively."
 ;; Odin support
 
 (use-package odin-mode
+  :preface
+
+  (defun lm/odin-project-name ()
+    (interactive)
+    (save-mark-and-excursion
+      (goto-char (point-min))
+      ()
+      (re-search-forward "[[:space:]]*package[[:space:]]+\\([[:alnum:]]+\\)")
+      (match-string 1)))
+
+  (defun lm/odin-compile ()
+    (interactive)
+    (compile (format "odin build . -debug -o:none")))
+
   :load-path "~/.local/share/emacs/lisp/"
-  :commands odin-mode)
+  :commands odin-mode
+  :hook
+  (odin-mode . lm/untabified-indent)
+  :init
+  (setenv "ODIN_ROOT" "/usr/lib/odin")
+  :bind (:map odin-mode-map
+              ("<f7>" . lm/odin-compile)))
 
 ;; Common Lisp support
 

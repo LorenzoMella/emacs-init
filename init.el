@@ -1,4 +1,4 @@
-;;;  init.el --- Personal init configuration for general use, C/C++ programming, Python, Lisp, and R -*- lexical-binding: t; coding: utf-8 -*-
+;;;  init.el --- Personal init configuration for programming and general use -*- lexical-binding: t; coding: utf-8 -*-
 
 ;;  Copyright (C) 2021-2026 Lorenzo Mella
 
@@ -136,7 +136,7 @@
   "`customize' will save its settings in this file.
 Set it to nil to append to this file.")
 
-(defvar *transparency-alpha* 100
+(defvar *transparency-alpha* 98
   "Frame transparency alpha parameter.")
 
 (defvar *global-line-spacing* 0.2
@@ -217,13 +217,16 @@ and line truncation."
 	(t    ; state here = (not truncate-lines)
 	 (toggle-truncate-lines 1))))
 
+(defun lm/untabified-indent ()
+  (indent-tabs-mode -1))
+
 (defun lm/adjust-transparency (alpha &optional frame)
   "Quick interactive transparency adjustment."
   (interactive "NEnter alpha level: ")
   (if (or (version< emacs-version "29")
-	  (not (eq (window-system) 'x)))
-      (set-frame-parameter frame 'alpha-background alpha)
-    (set-frame-parameter frame 'alpha alpha)))
+		  (not (eq (window-system) 'x)))
+	  (set-frame-parameter frame 'alpha alpha)
+	(set-frame-parameter frame 'alpha-background alpha)))
 
 (defalias 'adjust-transparency 'lm/adjust-transparency)
 
@@ -640,6 +643,7 @@ MExclude files with regexp: ")
       (buffer-string))))
 
   :custom
+  (tab-width 4)
   (line-spacing *global-line-spacing*)
   (frame-resize-pixelwise t
 			  "Resize window pixel-wise with mouse")
@@ -647,8 +651,7 @@ MExclude files with regexp: ")
 		"System-dependent visual replacement for the beep warning
 sound (alternatively, check the mode-line-bell package)")
   :config
-  (setf (alist-get 'alpha initial-frame-alist) *transparency-alpha*)
-  (setf (alist-get 'alpha default-frame-alist) *transparency-alpha*)
+  (adjust-transparency *transparency-alpha*)
   ;; Replace the default scratch message
   (when (file-exists-p *initial-scratch-message*)
     (customize-set-variable
@@ -1268,9 +1271,6 @@ when called interactively."
   (:map ein:notebooklist ("C-c C-k" . ein:stop)))
 
 ;; C/C++ configuration and ccls
-
-(defun lm/untabified-indent ()
-  (indent-tabs-mode -1))
 
 (use-package cc-mode
   :preface

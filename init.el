@@ -6,6 +6,9 @@
 
 ;; Commentary:
 
+;; This Windows branch has been tested under Windows 11 using the MSYS2 Emacs distribution
+;; and other MSYS2 packages.
+
 
 ;;;
 ;;; Quick-access to user-defined variables
@@ -13,31 +16,40 @@
 
 
 ;; Face families meant to replace the placeholder fonts specified in faces.el
-(defvar *face-fixed-pitch-family* "Monospace")
+(defvar *face-fixed-pitch-family* "Consolas")
 
-(defvar *face-fixed-pitch-serif-family* "Monospace")
+(defvar *face-fixed-pitch-serif-family* "Courier New")
 
-(defvar *face-variable-pitch-family* "Sans Serif")
+(defvar *face-variable-pitch-family* "Cascadia")
 
 ;; Binaries and paths
-(defvar *shell-binary* (getenv "SHELL") ; using the default for the current user
-  "Preferred shell to use with `term'/`ansi-term'.")
+(defvar *shell-binary*
+  ;; "C:\\Windows\\system32\\cmd.exe"  ;; the default choice, obviously
+  "C:\\msys64\\usr\\bin\\bash.exe" ;; it works for the most part: complains that there is no job control
+  "Preferred shell to use in `shell'.")
 
-(defvar *python-interpreter-binary* "python"
+(defvar *shell-history-file* "c:\\Users\\Lorenzo\\AppData\\Roaming\\.history"
+  "Preferred text file to save shell history (it must already exist).")
+
+(defvar *python-interpreter-binary* "c:\\msys64\\clang64\\bin\\python3.exe"
   "Preferred Python interpreter.")
 
 (defvar *python-lsp-server-binary* "pylsp"
   "Path to the chosen Python LSP Server executable.")
 
 (defvar *typescript-language-server-binary*
-  '("~/.local/bin/typescript-language-server" "--stdio")
+  '("~\\.local\\bin\\typescript-language-server" "--stdio")
   "Path to the chosen JS/TS Language Server executable.")
 
-(defvar *gdb-binary* "gdb"
-  "Path to gdb executable.")
+(defvar *c-debugger-command* (format "%s -i=mi " "c:\\msys64\\mingw64\\bin\\gdb.exe")
+ "Path to debugger executable.")
 
-(defvar *c/c++-lsp-server-binary* "clangd"
+(defvar *c/c++-lsp-server-binary*
+  '("c:\\msys64\\clang64\\bin\\clangd.exe" "--header-insertion=never")
   "Path to the chose C/C++ etc. LSP server executable.")
+
+(defvar *git-binary* "c:\\msys64\\usr\\bin\\git.exe"
+  "The path to the git executable.")
 
 (defvar *lisp-binary* "sbcl"
   "Path to the Common Lisp interpreter of choice.")
@@ -46,24 +58,24 @@
   "Path to the Scheme interpreter of choice.")
 
 (defvar *additional-include-paths*
-  '("~/.local/include"
-    "/opt/local/include"
-    "/usr/local/include"
-    "/Library/Developer/CommandLineTools/usr/include/c++/v1/"))
+  '("~\\.local\\include"
+    "c:\\msys64\\opt\\local\\include"
+    "c:\\msys64\\usr\\local\\include"))
 
 (defvar *additional-man-paths*
-  '("/usr/local/share/man"
-    "/opt/local/share/man"))
+  '("c:\\msys64\\usr\\share\\man"
+    "c:\\msys64\\clang64\\share\\man"
+    "c:\\msys64\\mingw64\\share\\man"))
 
 (defvar *additional-texinfo-paths*
-  '("/usr/local/share/info"
-    "/opt/local/share/info")
+  '("c:\\usr\\local\\share\\info"
+    "c:\\opt\\local\\share\\info")
   "List of the nonstandard texinfo paths.")
 
-(defvar *additional-python-source-paths* '("~/projects/local-packages")
+(defvar *additional-python-source-paths* '("~\\.local\\lib\\local-packages\\")
   "Paths to be added to `python-shell-extra-pythonpaths'")
 
-(defvar *python-virtual-environment-home-path* "~/.virtualenvs"
+(defvar *python-virtual-environment-home-path* "~\\.virtualenvs"
   "The directory where the Python Virtual Environments are located. Ignored if nil.")
 
 (defvar *tree-sitter-language-sources*
@@ -77,36 +89,38 @@
     (html "https://github.com/tree-sitter/tree-sitter-html.git" "master" "src")
     (css "https://github.com/tree-sitter/tree-sitter-css.git" "master" "src")
     (javascript "https://github.com/tree-sitter/tree-sitter-javascript.git" "master" "src")
-    (json "https://github.com/tree-sitter/tree-sitter-json.git" "master" "src")
-    (lua "https://github.com/tree-sitter-grammars/tree-sitter-lua.git" "main" "src")
-    (odin "https://github.com/tree-sitter-grammars/tree-sitter-odin.git" "master" "src")
-    (python "https://github.com/tree-sitter/tree-sitter-python.git" "master" "src")
-    (yaml "https://github.com/tree-sitter-grammars/tree-sitter-yaml.git" "master" "src"))
+    (json "https://github.com/tree-sitter/tree-sitter-json.git " "master" "src")
+    (python "https://github.com/tree-sitter/tree-sitter-python.git" "master" "src"))
   "Grammar retrieval information to populate `treesit-language-source-alist'.")
 
 (defvar *org-babel-active-languages* '(jupyter lisp python R shell sql)
   "ob-[lang].el packages to load together with Org Mode.")
 
-(defvar *texlive-bin-path* "/usr/bin"
+(defvar *texlive-bin-path* ""
   "Path to the TeXlive binaries.")
 
-(defvar *additional-bin-paths* '("~/.local/bin" "/usr/lib/odin" "/opt/local/bin" "/usr/local/bin")
-  "List of paths to additional binaries.")
+;; TODO automate choice of version paths
+(let* ((visual-c-base-path "c:\\Program Files\\Microsoft Visual Studio\\2022\\Community\\VC")
+       (visual-c-version (car (last (directory-files (expand-file-name "Tools\\MSVC" visual-c-base-path)))))
+       (visual-c-bin (format "%s\\Tools\\MSVC\\%s\\bin\\Hostx64\\x64" visual-c-base-path visual-c-version)))
+  (defvar *additional-bin-paths*
+    `(,visual-c-bin
+      ,(expand-file-name "Auxiliary\\Build" visual-c-base-path)
+      "c:\\msys64\\mingw64\\bin"
+      "c:\\msys64\\clang64\\bin"
+      ;; "c:\\msys64\\wbin"
+      "c:\\msys64\\opt\\bin"
+      "c:\\msys64\\usr\\bin")
+    "List of paths to additional binaries."))
 
 (defvar *additional-auto-modes*
-  '(("\\.godot\\'" . conf-windows-mode)
+  '(("CMakeLists.txt\\'" . cmake-ts-mode)
+    ("\\.godot\\'" . conf-windows-mode)
     ("[Mm]akefile\\'" . makefile-gmake-mode)
-    ("CMakeLists\\.txt\\'" . cmake-ts-mode)
-    ("\\.cmake\\'" . cmake-ts-mode)
-    ("\\.clang-format\\'" . yaml-ts-mode)
-    ("\\.inl\\'" . c-or-c++-mode)
+    ("\\.clang-format\\'" . conf-colon-mode)
     ("\\.odin\\'" . odin-mode)
-    ("\\.lua\\'" . lua-ts-mode)
     ("\\.aws/credentials\\'" . conf-mode)
     ("\\.pgpass\\'" . conf-mode)
-    ("openbox/\\(autostart\\|environment\\)\\'" . shell-script-mode)
-    ("\\.xml\\'" . sgml-mode)
-    ("systemd/.*\\.\\(target\\|service\\|timer\\|mount\\|socket\\)\\'" . conf-windows-mode)
     ("\\.sbclrc\\'" . lisp-mode)))
 
 (defvar *sql-product* 'postgres
@@ -124,18 +138,19 @@
 (defvar *ein-image-viewer* "/usr/bin/open -a Preview"
   "Image viewing program used by the EIN package (with options).")
 
-(defvar *godot-app-path* "/usr/bin/redot"
-  "Path to the Godot or Godot fork executable.")
+(defvar *godot-app-path*
+  "~\\..\\..\\Program Files\\Godot_v4.6.1-stable_win64\\Godot_v4.6.1-stable_win64.exe"
+  "Path to the EXE file of a Godot-like application.")
 
 ;; Other settings
 (defvar *gc-bytes* (* 50 1024 1024) ; 50MB
   "Preferred heap threshold size to start garbage collection.")
 
-(defvar *custom-file-name* (expand-file-name "custom-file.el" user-emacs-directory)
+(defvar *custom-file-name* "custom-file.el"
   "`customize' will save its settings in this file.
 Set it to nil to append to this file.")
 
-(defvar *transparency-alpha* 98
+(defvar *transparency-alpha* 100
   "Frame transparency alpha parameter.")
 
 (defvar *global-line-spacing* 0.2
@@ -173,10 +188,10 @@ Set it to nil to append to this file.")
   "Resizes the frame to about two thirds of the screen."
   (interactive '((window-frame) 1.0))
   (let* ((workarea (frame-monitor-attribute 'workarea))
-     (new-height (elt workarea 3))
-     (new-width (floor (* new-height width-fraction)))
-     (top-left-x (+ (elt workarea 0) (/ (- (elt workarea 2) new-width) 2)))
-     (top-left-y (elt workarea 1)))
+         (new-height (elt workarea 3))
+         (new-width (floor (* new-height width-fraction)))
+         (top-left-x (+ (elt workarea 0) (/ (- (elt workarea 2) new-width) 2)))
+         (top-left-y (elt workarea 1)))
     (set-frame-position (window-frame) top-left-x top-left-y)
     ;; TODO: somehow it is not centered. Fringes problem
     (set-frame-size (window-frame) new-width new-height t)))
@@ -185,10 +200,10 @@ Set it to nil to append to this file.")
   "Resizes the frame to cover the left half-screen."
   (interactive '((window-frame)))
   (let* ((workarea (frame-monitor-attribute 'workarea))
-     (new-height (elt workarea 3))
-     (new-width (round (/ (elt workarea 2) 2.0)))
-     (top-left-x (elt workarea 0))
-     (top-left-y (elt workarea 1)))
+         (new-height (elt workarea 3))
+         (new-width (round (/ (elt workarea 2) 2.0)))
+         (top-left-x (elt workarea 0))
+         (top-left-y (elt workarea 1)))
     (set-frame-position (window-frame) top-left-x top-left-y)
     (set-frame-size (window-frame) new-width new-height t)))
 
@@ -196,10 +211,10 @@ Set it to nil to append to this file.")
   "Resizes the frame to cover the right half-screen."
   (interactive '((window-frame)))
   (let* ((workarea (frame-monitor-attribute 'workarea))
-     (new-height (elt workarea 3))
-     (new-width (round (/ (elt workarea 2) 2.0)))
-     (top-left-x (+ new-width (elt workarea 0)))
-     (top-left-y (elt workarea 1)))
+         (new-height (elt workarea 3))
+         (new-width (round (/ (elt workarea 2) 2.0)))
+         (top-left-x (+ new-width (elt workarea 0)))
+         (top-left-y (elt workarea 1)))
     (set-frame-position (window-frame) top-left-x top-left-y)
     (set-frame-size (window-frame) new-width new-height t)))
 
@@ -208,13 +223,13 @@ Set it to nil to append to this file.")
 and line truncation."
   (interactive)
   (cond (visual-line-mode
-     (visual-line-mode -1)
-     (toggle-truncate-lines -1))
-    (truncate-lines
-     (visual-line-mode 1)
-     (message "Visual Line Mode enabled"))
-    (t    ; state here = (not truncate-lines)
-     (toggle-truncate-lines 1))))
+         (visual-line-mode -1)
+         (toggle-truncate-lines -1))
+        (truncate-lines
+         (visual-line-mode 1)
+         (message "Visual Line Mode enabled"))
+        (t    ; state here = (not truncate-lines)
+         (toggle-truncate-lines 1))))
 
 (defun lm/untabified-indent ()
   (indent-tabs-mode -1))
@@ -222,38 +237,26 @@ and line truncation."
 (defun lm/adjust-transparency (alpha &optional frame)
   "Quick interactive transparency adjustment."
   (interactive "NEnter alpha level: ")
-  (if (or (version< emacs-version "29")
-          (not (eq (window-system) 'x)))
-      (set-frame-parameter frame 'alpha alpha)
-    (set-frame-parameter frame 'alpha-background alpha)))
+  (if (and (not (version< emacs-version "29"))
+           (eq (window-system) 'x))
+      (set-frame-parameter frame 'alpha-background alpha)
+    (set-frame-parameter frame 'alpha alpha)))
 
 (defalias 'adjust-transparency 'lm/adjust-transparency)
 
-(defun lm/macos-move-file-to-trash (path)
-  "Replacement to `move-file-to-trash' using the native MacOS 'Move
-to Bin' functionality. This is necessary if we want the 'Put
-Back' menu option to be available when right-clicking on items
-that have been moved to the Bin."
-  (ns-do-applescript
-   (format
-    "tell application \"Finder\" to move POSIX file \"%s\" to trash"
-    (directory-file-name (expand-file-name path)))))
-
 (defun lm/browse-url-of-dired-marked-files (&optional secondary)
-  "Similar to `browse-url-of-dired-file', and identical on a sigle file.
-But when files are marked, it opens all of them appropriately."
   (interactive "P")
   (dolist (file (dired-get-marked-files nil nil nil nil t))
     (let ((browse-url-browser-function
-       (if secondary
-           browse-url-secondary-browser-function
-         browse-url-browser-function))
-      ;; Some URL handlers open files in Emacs.  We want to always
-      ;; open in a browser, so disable those.
-      (browse-url-default-handlers nil))
+           (if secondary
+               browse-url-secondary-browser-function
+             browse-url-browser-function))
+          ;; Some URL handlers open files in Emacs.  We want to always
+          ;; open in a browser, so disable those.
+          (browse-url-default-handlers nil))
       (if file
-      (browse-url-of-file (expand-file-name file))
-    (error "No file on this line")))))
+          (browse-url-of-file (expand-file-name file))
+        (error "No file on this line")))))
 
 (defun lm/browse-file-directory ()
   (interactive)
@@ -266,11 +269,11 @@ not."
   (let ((modified-tick (buffer-modified-tick)))
     (apply cleanup-fn args)
     (if (> (buffer-modified-tick) modified-tick)
-    (message "Excess whitespace deleted")
+        (message "Excess whitespace deleted")
       (message "(No whitespace to clean up)"))))
 
 (defvar *excluded-grep-directories*
-  '(".git" ".idea" ".ipynb_checkpoints" ".ccls-cache"))
+  '(".git" ".idea" ".ipynb_checkpoints" ".ccls-cache" ".vs"))
 
 (defun lm/rgrep-project (regexp &optional case-insensitive exclude-dirs exclude-glob)
   "Recursive grep at a project-root level.
@@ -281,25 +284,31 @@ P
 MExcluded directories (space-separated):\s
 MExclude files with regexp: ")
   (setq exclude-dirs (string-split exclude-dirs nil t nil)
-    exclude-dirs (append exclude-dirs *excluded-grep-directories*))
+        exclude-dirs (append exclude-dirs *excluded-grep-directories*))
   (if-let ((proj (project-current)))
       (let ((default-directory (project-root proj))
-        (grep-format
-         "grep --extended-regexp --color=auto --null -nHIr %s %s %s -e \"%s\" .")
-        (case-insensitive-option (if case-insensitive "-i" ""))
-        (exclude-dir-options
-         (seq-reduce (lambda (x y) (format "%s --exclude-dir=\"%s\"" x y)) exclude-dirs ""))
-        (exclude-option
-         (if (string-empty-p exclude-glob) "" (format "--exclude=\"%s\"" exclude-glob))))
-    (grep (format grep-format case-insensitive-option exclude-dir-options exclude-option regexp)))
+            (grep-format
+             "grep --extended-regexp --color=auto --null -nHIr %s %s %s -e \"%s\" .")
+            (case-insensitive-option (if case-insensitive "-i" ""))
+            (exclude-dir-options
+             (seq-reduce (lambda (x y) (format "%s --exclude-dir=\"%s\"" x y)) exclude-dirs ""))
+            (exclude-option
+             (if (string-empty-p exclude-glob) "" (format "--exclude=\"%s\"" exclude-glob))))
+        (grep (format grep-format case-insensitive-option exclude-dir-options exclude-option regexp)))
     (message "(Buffer %s is not part of a project)" (buffer-name))))
 
-(defun lm/vterm-right (&optional arg)
-  "Displays `vterm' on the right of the screen, starting a terminal if necessary."
-  (interactive "P")
-  (if (= 0 (window-pixel-left))
-      (vterm-other-window arg)
-    (vterm arg)))
+(defun lm/kill-buffer-other-window ()
+  (interactive)
+  (kill-buffer (window-buffer (other-window-for-scrolling))))
+
+(defalias 'kill-buffer-other-window #'lm/kill-buffer-other-window)
+
+(defun lm/kill-buffer-other-window (&optional count)
+  (interactive)
+  (unless count
+    (setq count 1))
+  (save-excursion
+    (kill-buffer (window-buffer (next-window nil -1)))))
 
 
 ;;;
@@ -317,9 +326,9 @@ MExclude files with regexp: ")
 
 ;; Package management will be handled by use-package
 (when (and (version< emacs-version "29.0.60")
-       (not (package-installed-p 'use-package)))
-  (package-refresh-contents)
-  (package-install 'use-package))
+           (not (package-installed-p 'use-package)))
+    (package-refresh-contents)
+    (package-install 'use-package))
 
 ;; Keep ELPA keys up to date
 (use-package gnu-elpa-keyring-update
@@ -327,23 +336,77 @@ MExclude files with regexp: ")
 
 
 ;;;
+;;; General setup
+;;;
+
+(use-package emacs
+  :preface
+
+  (defun lm/string-from-file (path)
+    "Returns the content of a text file as a string."
+    (save-excursion
+      (with-temp-buffer
+        (insert-file-contents path)
+        (buffer-string))))
+
+  :custom
+  (fill-column 100)
+  (tab-width 4)
+  (line-spacing *global-line-spacing*)
+  ;; Set the heap threshold for garbage collection
+  (gc-cons-threshold *gc-bytes*)
+  ;; No French spacing
+  (sentence-end-double-space nil)
+  :config
+  ;; Always visualize column numbers
+  (column-number-mode)
+  ;; Replace/delete the active region when keys/backspace are pressed
+  (delete-selection-mode)
+  ;; Quicken many confirmation prompts
+  (if (boundp 'use-short-answers)
+      (customize-set-variable 'use-short-answers t)
+    (defalias 'yes-or-no-p 'y-or-n-p))
+  ;; Add additional paths the exec-path list and update the process PATH variable
+  (add-to-list 'exec-path (expand-file-name *texlive-bin-path*))
+  (dolist (path *additional-bin-paths*)
+    (add-to-list 'exec-path (expand-file-name path)))
+  ;; Make `exec-path' and the process PATH variable match
+  (setenv "PATH"
+          (string-join
+           (list (string-join exec-path path-separator)
+                 (getenv "PATH"))
+           path-separator))
+  ;; Also update man paths
+  (setenv "MANPATH"
+          (string-join
+           (nreverse
+            (cons (getenv "MANPATH") (nreverse (mapcar #'expand-file-name *additional-man-paths*))))
+           path-separator))
+  ;; Shell history file. Alternatively, set `shell-history-file-name', when using `shell'.
+  (setenv "HISTFILE" *shell-history-file*))
+
+
+;;;
 ;;; `Customize' setup
 ;;;
 
 
-(setq custom-file (expand-file-name *custom-file-name* user-emacs-directory))
-
-(unless (file-exists-p *custom-file-name*)
-  (make-empty-file *custom-file-name*))
-
+(use-package cus-edit
+  :init
+  (unless (file-exists-p *custom-file-name*)
+    (make-empty-file *custom-file-name*))
+  :custom
+  (custom-file (expand-file-name *custom-file-name* user-emacs-directory))
+  :custom-face
+  (custom-variable-obsolete
+   ((t (:inherit custom-variable-tag :strike-through t :weight normal))))
+  :config
+  (load custom-file))
 
 ;;;
 ;;; Process behavior of the current Emacs session
 ;;;
 
-
-;; Set the heap threshold for garbage collection
-(customize-set-variable 'gc-cons-threshold *gc-bytes*)
 
 ;; Server configuration
 (use-package server
@@ -359,25 +422,31 @@ MExclude files with regexp: ")
 
 ;; General keybindings
 
-(require 'bind-key)  ; this is a `use-package' dependency so it should be already loaded
+(require 'bind-key)  ; this is a `use-package' dependency so it should be loaded anyway
 
-;; Unbind toxic MacOS keybindings
-(when (eq (window-system) 'ns)
-  (unbind-key "s-o")
-  (unbind-key "s-&")
-  (unbind-key "s-k"))
+;; Override inconvenient Windows 10+ shortcuts
+;; (If you use PowerToys, it might in turn override some of these)
+
+(setq w32-lwindow-modifier 'super
+      w32-rwindow-modifier 'super
+      w32-alt-is-meta t)
+
+(w32-register-hot-key [M-tab])  ; use RAlt+LWin+Tab to cycle through windows
+(w32-register-hot-key [M-spc])
+(w32-register-hot-key [s-m])
+(w32-register-hot-key [s-u])
+(w32-register-hot-key [s-8])
 
 ;; Remap commands to more convenient keys (the defaults still work)
 (bind-key "M-o" #'other-window)
 (bind-key "C-M-;" #'comment-line)
-(unless (eq (window-system) 'ns)   ; Already in place in MacOS
-  (bind-key "s-=" #'text-scale-increase)
-  (bind-key "s--" #'text-scale-decrease)
-  (bind-key "s-u" #'revert-buffer))
+(bind-key "s-=" #'text-scale-increase)
+(bind-key "s--" #'text-scale-decrease)
+(bind-key "s-u" #'revert-buffer)
 
 ;; Remap the insert-char shortcuts
-(unbind-key "s-8")
 (bind-key "s-8" 'iso-transl-ctl-x-8-map key-translation-map)
+(bind-key "s-8 RET" 'counsel-unicode-char)
 
 ;; Window-resizing keybindings
 (unbind-key "s-m") ; Normally bound to `iconify-frame' on MacOS. Use `C-z' instead
@@ -391,7 +460,7 @@ MExclude files with regexp: ")
 ;; Remap keys to more convenient commands
 (bind-key [remap kill-buffer] #'kill-current-buffer)
 (bind-key [remap kill-buffer] #'quit-window ; Never kill *scratch* by accident
-      lisp-interaction-mode-map (string= (buffer-name) "*scratch*"))
+          lisp-interaction-mode-map (string= (buffer-name) "*scratch*"))
 (bind-key [remap capitalize-word] #'capitalize-dwim) ; the dwim-versions work on regions too
 (bind-key [remap downcase-word] #'downcase-dwim)
 (bind-key [remap upcase-word] #'upcase-dwim)
@@ -405,25 +474,8 @@ MExclude files with regexp: ")
 (bind-key "C-c t" #'lm/vterm-right)
 (bind-key "C-x 4 k" #'lm/kill-buffer-other-window)
 
-;; Always visualize column numbers
-(column-number-mode)
-
-;; Replace/delete the active region when keys/backspace are pressed
-(delete-selection-mode)
-
 ;; Follow symlinks when calling find-file (useful for git awareness)
 (customize-set-variable 'find-file-visit-truename t)
-
-;; Give more leeway to the fill column
-(customize-set-variable 'fill-column 80)
-
-;; No French spacing
-(customize-set-variable 'sentence-end-double-space nil)
-
-;; Quicken many confirmation prompts
-(if (boundp 'use-short-answers)
-    (customize-set-variable 'use-short-answers t)
-  (defalias 'yes-or-no-p 'y-or-n-p))
 
 ;; Mouse configuration
 
@@ -432,14 +484,7 @@ MExclude files with regexp: ")
   (mouse-wheel-tilt-scroll t
     "Horizontal scrolling on touchpads, Apple Magic Mouse and mice with lateral wheel click")
   (mouse-wheel-flip-direction t
-    "Natural orientation for horizontal scrolling")
-  :config
-  ;; These are for scrolling even when the Emacs frame of interest is in not the
-  ;; active GUI window, to achieve Mac-like behavior (works under Gnome Shell
-  ;; 3.x and 40-47)
-  (when (eq (window-system) 'x)
-    (bind-key "<s-mouse-4>" #'mwheel-scroll)
-    (bind-key "<s-mouse-5>" #'mwheel-scroll)))
+    "Natural orientation for horizontal scrolling"))
 
 (use-package pixel-scroll
   :init
@@ -448,6 +493,7 @@ MExclude files with regexp: ")
   (when (boundp 'pixel-scroll-precision-mode)
     (pixel-scroll-precision-mode)))
 
+;; TODO Useless on Windows?
 (use-package xt-mouse
   :init
   (unless (display-graphic-p)
@@ -462,11 +508,7 @@ MExclude files with regexp: ")
       (side . bottom)
       (slot . 0)
       (dedicated . t)
-      (window-parameters . ((no-other-window . t))))
-     ("\\*gud-.*\\*"
-      (display-buffer-reuse-window
-       display-buffer-use-some-window)
-      ((dedicated . t))))))
+      (window-parameters . ((no-other-window . t)))))))
 
 ;; Whitespace
 (use-package whitespace
@@ -492,11 +534,6 @@ MExclude files with regexp: ")
   :custom
   (delete-by-moving-to-trash t)
   :config
-  ;; Trash behavior on MacOS
-  (when (and delete-by-moving-to-trash
-         (eq window-system 'ns))
-    (advice-add 'move-file-to-trash :override #'lm/macos-move-file-to-trash))
-  ;; Additional file types
   (dolist (mode-spec *additional-auto-modes*)
     (add-to-list 'auto-mode-alist mode-spec)))
 
@@ -504,6 +541,7 @@ MExclude files with regexp: ")
 (use-package dired
   :bind
   (:map dired-mode-map
+    ("r" . lm/dired-find-file-read-only)
     ("C-c a" . auto-revert-mode)
     ("<mouse-2>" . dired-find-file))
   :custom
@@ -516,7 +554,7 @@ MExclude files with regexp: ")
        "-lahF --group-directories-first"
      "-lahF")
     "ls -l readability adjustments. Group directories first when using coreutils ls")
-  (dired-ls-F-marks-symlinks (eq system-type 'darwin)
+  (dired-ls-F-marks-symlinks nil
     "Rename symlinks correctly, when marked with '@' by ls -lF")
   :hook
   (dired-mode . hl-line-mode)
@@ -544,25 +582,26 @@ MExclude files with regexp: ")
   ;; default. Since the hidden indent characters appear on virtually every line,
   ;; they may give the impression of an increase in `line-spacing', which is
   ;; however left untouched.
-  (org-indent ((t (:inherit org-hide))))
+  (org-indent
+   ((t (:inherit org-hide))))
   :hook
   (org-mode . visual-line-mode)
   (org-agenda-mode . hl-line-mode)
   :bind
   ("C-c a" . org-agenda)
   (:map org-mode-map
-    ("C-c l" . org-toggle-link-display)
-    ("C-c t" . org-tags-view)
-    ("M-p" . org-backward-element)
-    ("M-n" . org-forward-element)
-    ("M-{" . org-backward-paragraph)
-    ("M-}" . org-forward-paragraph))
+        ("C-c l" . org-toggle-link-display)
+        ("C-c t" . org-tags-view)
+        ("M-p" . org-backward-element)
+        ("M-n" . org-forward-element)
+        ("M-{" . org-backward-paragraph)
+        ("M-}" . org-forward-paragraph))
   :config
   ;; Additional code-block expansions
   (dolist (elem '(("b" . "src bash")
-          ("conf" . "src conf")
-          ("el" . "src emacs-lisp")
-          ("py" . "src python")))
+                  ("conf" . "src conf")
+                  ("el" . "src emacs-lisp")
+                  ("py" . "src python")))
     (add-to-list 'org-structure-template-alist elem))
   ;; Adjust the LaTeX rendering scale multiplier
   (plist-put org-format-latex-options :scale *latex-preview-scaling-in-org*)
@@ -575,8 +614,8 @@ MExclude files with regexp: ")
   :after org
   :config
   (dolist (elem '(("t" . "title")
-          ("au" . "author")
-          ("d" . "date")))
+                  ("au" . "author")
+                  ("d" . "date")))
     (add-to-list 'org-tempo-keywords-alist elem)))
 
 ;; Help buffer customization
@@ -629,41 +668,21 @@ MExclude files with regexp: ")
 
 ;; TODO Set up `move-frame-functions' to correctly update the fullscreen position when switching screens
 
-(use-package emacs
-  :preface
+;; System-dependent visual replacement for the beep warning sound
+;; (alternatively, check the mode-line-bell package)
+(customize-set-variable 'visible-bell t)
 
-  (defun lm/string-from-file (path)
-  "Returns the content of a text file as a string."
-  (save-excursion
-    (with-temp-buffer
-      (insert-file-contents path)
-      (buffer-string))))
+;; Resize window pixel-wise with mouse
+(customize-set-variable 'frame-resize-pixelwise t)
 
-  :custom
-  (tab-width 4)
-  (line-spacing *global-line-spacing*)
-  (frame-resize-pixelwise t
-    "Resize window pixel-wise with mouse")
-  (visible-bell t
-    "System-dependent visual replacement for the beep warning
-sound (alternatively, check the mode-line-bell package)")
-  :config
-  (when (display-graphic-p)
-    ;; Resize window pixel-wise with mouse
-    (customize-set-variable 'frame-resize-pixelwise t)
-    ;; Optionally transparent frame
-    (lm/adjust-transparency *transparency-alpha*))
-  ;; Replace the default scratch message
-  (when (file-exists-p *initial-scratch-message*)
-    (customize-set-variable
-     'initial-scratch-message
-     (lm/string-from-file *initial-scratch-message*)))
-  ;; Frame size fix under Gnome (prevents occasional creation of very small frames)
-  (when (and (memq (window-system) '(x pgtk))
-             (string-equal "GNOME" (getenv "XDG_CURRENT_DESKTOP")))
-    (customize-set-variable 'initial-frame-alist '((width . 90) (height . 35)))
-    (customize-set-variable 'default-frame-alist '((width . 90) (height . 35)))
-    (set-frame-size nil 90 35)))
+;; Optionally transparent frame
+(customize-set-variable
+ 'default-frame-alist
+ (add-to-list 'default-frame-alist (cons 'alpha *transparency-alpha*)))
+
+;; Replace the default scratch message
+(when (file-exists-p *initial-scratch-message*)
+  (customize-set-variable 'initial-scratch-message (lm/string-from-file *initial-scratch-message*)))
 
 ;; Convert non-visible ^L (form feed) into a horizontal line
 (use-package page-break-lines
@@ -713,11 +732,6 @@ sound (alternatively, check the mode-line-bell package)")
   (line-number-current-line  ; make the height the same as line-number
   ((t (:inherit line-number)))))
 
-(use-package cus-edit
-  :custom-face
-  (custom-variable-obsolete
-   ((t (:inherit custom-variable-tag :strike-through t :weight normal)))))
-
 
 ;;;
 ;;; Regional and locale configuration
@@ -732,51 +746,12 @@ sound (alternatively, check the mode-line-bell package)")
 
 ;; Set the environment locale in case Emacs defaults to nil or "C"
 ;; (this may happen on MacOS)
+;; TODO Do these exist in Windows?
 (dolist (env-var '("LANG" "LANGUAGE" "LC_CTYPE" "LC_COLLATE"
-           "LC_TIME" "LC_MESSAGES" "LC_MONETARY"))
+                   "LC_TIME" "LC_MESSAGES" "LC_MONETARY"))
   (let ((locale (getenv env-var)))
     (when (or (null locale) (string= locale "C"))
       (setenv env-var "en_US.UTF-8"))))
-
-
-;;;
-;;; Environment and Shell Configuration
-;;;
-
-
-;; Add additional paths the exec-path list and update the process PATH variable
-(add-to-list 'exec-path (expand-file-name *texlive-bin-path*))
-(dolist (path *additional-bin-paths*)
-  (add-to-list 'exec-path (expand-file-name path)))
-
-(setenv "PATH"
-    (string-join
-     (list (string-join exec-path path-separator)
-           (getenv "PATH"))
-     path-separator))
-
-;; Also update man paths
-(setenv "MANPATH"
-    (string-join
-     (cons (getenv "MANPATH")
-           (mapcar #'expand-file-name *additional-man-paths*))
-     path-separator))
-
-(use-package term
-  :preface
-
-  (defun lm/preselect-shell-binary (shell-name)
-    (interactive (list *shell-binary*))
-    shell-name)
-
-  :init
-  ;; Automate the interactive shell query of ansi-term
-  (advice-add 'ansi-term :filter-args #'lm/preselect-shell-binary))
-
-(use-package vterm
-  :ensure t
-  :custom
-  (vterm-max-scrollback 10000))
 
 
 ;;;
@@ -823,12 +798,11 @@ sound (alternatively, check the mode-line-bell package)")
     (add-hook 'dashboard-after-initialize-hook #'hl-line-mode)
     (add-hook 'dashboard-after-initialize-hook #'dashboard-jump-to-recents)
     (add-hook 'dashboard-mode-hook #'hl-line-mode)
-    (add-hook 'dashboard-mode-hook #'dashboard-jump-to-recents))
-  (if (boundp 'dashboard-startupify-list)
-      (customize-set-variable
-       'dashboard-startupify-list
-       (remove 'dashboard-insert-footer dashboard-startupify-list))
-    (customize-set-variable 'dashboard-set-footer nil))
+    (add-hook 'dashboard-mode-hook #'dashboard-jump-to-recents)
+    (if (boundp 'dashboard-startupify-list)
+        (setq dashboard-startupify-list
+              (remove 'dashboard-insert-footer dashboard-startupify-list))
+      (dashboard-set-footer nil)))
   :bind
   (:map dashboard-mode-map
    ("n" . dashboard-next-line)
@@ -873,19 +847,19 @@ sound (alternatively, check the mode-line-bell package)")
 (use-package ivy
   :ensure t
   :diminish
+  :init
+  (ivy-mode 1)
   :custom
   (ivy-count-format "[%d / %d] ")
   (ivy-wrap t)
-  (ivy-use-selectable-prompt t)
-  :config
-  (ivy-mode))
+  (ivy-use-selectable-prompt t))
 
 ;; Counsel: apply the Ivy engine to all narrowing situations
 (use-package counsel
   :ensure t
   :diminish
-  :config
-  (counsel-mode)
+  :init
+  (counsel-mode 1)
   :bind
   ;; The following replaces the simple Ivy narrowing of the native M-x,
   ;; visualizing keybindings and adding more Hydra actions
@@ -903,7 +877,8 @@ sound (alternatively, check the mode-line-bell package)")
   :ensure t
   :custom
   (prescient-save-file
-   (expand-file-name "prescient-save.el" user-emacs-directory))
+   (expand-file-name
+    (format "%s/%s" user-emacs-directory "prescient-save.el")))
   :config
   ;; Keep the rankings between sessions
   (prescient-persist-mode))
@@ -939,7 +914,7 @@ sound (alternatively, check the mode-line-bell package)")
 
 ;; Tree-Sitter grammars configuration
 (use-package treesit
-  :after prog-mode
+  ;; :after prog-mode
   :config
   (setq treesit-language-source-alist *tree-sitter-language-sources*)
   (dolist (lang-spec treesit-language-source-alist)
@@ -949,18 +924,20 @@ sound (alternatively, check the mode-line-bell package)")
     (customize-set-variable
      'major-mode-remap-alist
      (append major-mode-remap-alist
-         '((c-mode . c-ts-mode)
-           (c++-mode . c++-ts-mode)
-           (c-or-c++-mode . c-or-c++-ts-mode)
-           (css-mode . css-ts-mode)
-           (gdscript-mode . gdscript-ts-mode)
-           (python-mode . python-ts-mode)
-           (sh-mode . bash-ts-mode))))))
+             '((c-mode . c-ts-mode)
+               (c++-mode . c++-ts-mode)
+               (c-or-c++-mode . c-or-c++-ts-mode)
+               (css-mode . css-ts-mode)
+               (gdscript-mode . gdscript-ts-mode)
+               (python-mode . python-ts-mode)
+               (sh-mode . bash-ts-mode))))))
 
 ;; Magit: highly comfy git interface
 (use-package magit
   :ensure t
   :commands magit-status
+  :custom
+  (magit-git-executable *git-binary*)
   :bind
   ("C-x g" . magit-status))
 
@@ -968,17 +945,17 @@ sound (alternatively, check the mode-line-bell package)")
 (use-package autoinsert
   :config
   (setq auto-insert-alist
-    (assoc-delete-all "C / C++ header" auto-insert-alist
-              (lambda (x y) (and (consp x)
-                         (stringp (cdr x))
-                         (string= (cdr x) y)))))
+        (assoc-delete-all "C / C++ header" auto-insert-alist
+                          (lambda (x y) (and (consp x)
+                                             (stringp (cdr x))
+                                             (string= (cdr x) y)))))
   (define-auto-insert
     '("\\.\\([Hh]\\|hh\\|hpp\\|hxx\\|h\\+\\+\\)\\'" . "C / C++ header")
     '((thread-last buffer-file-name
-           (file-name-nondirectory)
-           (upcase)
-           (replace-regexp-in-string "\\.[^.]*\\+[^.]*" "P")
-           (replace-regexp-in-string "[^A-Z0-9]" "_"))
+                   (file-name-nondirectory)
+                   (upcase)
+                   (replace-regexp-in-string "\\.[^.]*\\+[^.]*" "P")
+                   (replace-regexp-in-string "[^A-Z0-9]" "_"))
       "#ifndef H_" str \n
       "#define H_" str \n \n
       _
@@ -1005,10 +982,10 @@ sound (alternatively, check the mode-line-bell package)")
   :ensure yasnippet
   :bind
   (:map company-active-map
-    ("M-n" . nil)
-    ("M-p" . nil)
-    ("C-n" . company-select-next-or-abort)
-    ("C-p" . company-select-previous-or-abort))
+        ("M-n" . nil)
+        ("M-p" . nil)
+        ("C-n" . company-select-next-or-abort)
+        ("C-p" . company-select-previous-or-abort))
   :custom
   (company-selection-wrap-around t)
   (company-idle-delay 0.0)
@@ -1017,7 +994,6 @@ sound (alternatively, check the mode-line-bell package)")
   (prog-mode . company-mode)
   (prog-mode . yas-minor-mode)
   :config
-  ;; conflicts with eglot+clangd
   (customize-set-variable 'company-backends
     (remq 'company-clang company-backends)))
 
@@ -1026,31 +1002,6 @@ sound (alternatively, check the mode-line-bell package)")
   :custom
   (eldoc-echo-area-prefer-doc-buffer t)
   (eldoc-documentation-strategy 'eldoc-documentation-compose-eagerly))
-
-;; RealGUD configuration
-(use-package realgud
-  :ensure t
-  :bind
-  (:map
-   python-mode-map
-   ("C-x C-a C-r" . realgud:pdb)
-   ("C-x C-a C-a" . realgud:attach-cmd-buffer)
-   :map
-   c-mode-map
-   ("C-x C-a C-r" . realgud:gdb)
-   ("C-x C-a C-a" . realgud:attach-cmd-buffer)
-   :map
-   c-ts-mode-map
-   ("C-x C-a C-r" . realgud:gdb)
-   ("C-x C-a C-a" . realgud:attach-cmd-buffer)
-   :map
-   c++-mode-map
-   ("C-x C-a C-r" . realgud:gdb)
-   ("C-x C-a C-a" . realgud:attach-cmd-buffer)
-   :map
-   c++-ts-mode-map
-   ("C-x C-a C-r" . realgud:gdb)
-   ("C-x C-a C-a" . realgud:attach-cmd-buffer)))
 
 ;; CSV Mode - Support for column-wise CSV-file visualization
 (use-package csv-mode
@@ -1068,28 +1019,28 @@ sound (alternatively, check the mode-line-bell package)")
   :ensure t
   :bind
   (:map eglot-mode-map
-    ("S-<f6>" . eglot-rename)
-    ("C-c e e" . eglot)
-    ("C-c e r" . eglot-reconnect)
-    ("C-c e s" . eglot-shutdown)
-    ("C-c e f" . eglot-format))
+        ("C-c e r" . eglot-reconnect)
+        ("C-c e f" . eglot-format)
+        ("C-c e s" . eglot-shutdown)
+        ("C-c e h" . eglot-inlay-hints-mode)
+        ("S-<f6>" . eglot-rename))
   :hook
   ((gdscript-mode gdscript-ts-mode) . eglot-ensure)
   ((c-mode c-ts-mode c++-mode c++-ts-mode) . eglot-ensure)
+  (odin-mode . eglot-ensure)
   ((gdscript-mode gdscript-ts-mode) . eglot-ensure)
   ((js-mode js-ts-mode js2-mode) . eglot-ensure)
-  (odin-mode . eglot-ensure)
   ((python-mode python-ts-mode) . eglot-ensure)
   :config
-  (add-to-list 'eglot-server-programs `(c-mode ,*c/c++-lsp-server-binary*))
-  (add-to-list 'eglot-server-programs `(c-ts-mode ,*c/c++-lsp-server-binary*))
-  (add-to-list 'eglot-server-programs `(c++-mode ,*c/c++-lsp-server-binary*))
-  (add-to-list 'eglot-server-programs `(c++-ts-mode ,*c/c++-lsp-server-binary*))
-  (add-to-list 'eglot-server-programs `(js-mode ,*typescript-language-server-binary*))
-  (add-to-list 'eglot-server-programs `(js-ts-mode ,*typescript-language-server-binary*))
-  (add-to-list 'eglot-server-programs `(js2-mode ,*typescript-language-server-binary*))
-  (add-to-list 'eglot-server-programs `(python-mode ,*python-lsp-server-binary*))
-  (add-to-list 'eglot-server-programs `(python-ts-mode ,*python-lsp-server-binary*))
+  (add-to-list 'eglot-server-programs `(c-mode . ,*c/c++-lsp-server-binary*))
+  (add-to-list 'eglot-server-programs `(c-ts-mode . ,*c/c++-lsp-server-binary*))
+  (add-to-list 'eglot-server-programs `(c++-mode . ,*c/c++-lsp-server-binary*))
+  (add-to-list 'eglot-server-programs `(c++-ts-mode . ,*c/c++-lsp-server-binary*))
+  (add-to-list 'eglot-server-programs `(js-mode . ,*typescript-language-server-binary*))
+  (add-to-list 'eglot-server-programs `(js-ts-mode . ,*typescript-language-server-binary*))
+  (add-to-list 'eglot-server-programs `(js2-mode . ,*typescript-language-server-binary*))
+  (add-to-list 'eglot-server-programs `(python-mode . ,*python-lsp-server-binary*))
+  (add-to-list 'eglot-server-programs `(python-ts-mode . ,*python-lsp-server-binary*))
   (add-to-list 'eglot-server-programs '(gdscript-ts-mode "localhost" 6008)))
 
 ;; SQL configuration
@@ -1103,8 +1054,8 @@ sound (alternatively, check the mode-line-bell package)")
   :hook
   (sql-mode . sqlind-minor-mode)
   :bind (:map sql-mode-map
-          ("C-c C-p" . sql-connect)
-          ("C-<return>" . sql-send-paragraph)))
+              ("C-c C-p" . sql-connect)
+              ("C-<return>" . sql-send-paragraph)))
 
 ;; ESS - Emacs Speaks Statistics: R and R Markdown suite
 
@@ -1121,18 +1072,14 @@ must be installed at a minimum."
 
 (use-package ess
   :preface
+
   (defun insert-pipe ()
     "Insert the pipe (%>%) operator at point, as defined by the magrittr
 package."
     (interactive)
     (insert "%>% "))
+
   :ensure t
-  :preface
-  (defun insert-pipe ()
-    "Insert the pipe (%>%) operator at point, as defined by the magrittr
-package."
-    (interactive)
-    (insert "%>% "))
   :custom
   (ess-use-ido nil)
   (ess-style 'RStudio)
@@ -1152,24 +1099,25 @@ package."
 
 (use-package mhtml-mode
   :config
-  ;; Remove useless `facemenu-keymap' binding, clashing with our custom
-  ;; `other-window' binding
   (unbind-key "M-o" html-mode-map)
   (unbind-key "M-o" mhtml-mode-map))
+
+(use-package js-comint
+  :ensure t)
 
 (use-package js
   :after js-comint
   :bind
   (:map js-mode-map
-    ("C-c C-z" . #'js-comint-repl)
-    ("C-c C-c" . #'js-comint-send-last-sexp)
-    ("C-c C-r" . #'js-comint-send-region)
-    ("C-c C-b" . #'js-comint-send-buffer))
+        ("C-c C-z" . #'js-comint-repl)
+        ("C-c C-c" . #'js-comint-send-last-sexp)
+        ("C-c C-r" . #'js-comint-send-region)
+        ("C-c C-b" . #'js-comint-send-buffer))
   (:map js-ts-mode-map
-    ("C-c C-z" . #'js-comint-repl)
-    ("C-c C-c" . #'js-comint-send-last-sexp)
-    ("C-c C-r" . #'js-comint-send-region)
-    ("C-c C-b" . #'js-comint-send-buffer)))
+        ("C-c C-z" . #'js-comint-repl)
+        ("C-c C-c" . #'js-comint-send-last-sexp)
+        ("C-c C-r" . #'js-comint-send-region)
+        ("C-c C-b" . #'js-comint-send-buffer)))
 
 (use-package js2-mode
   :ensure t
@@ -1177,6 +1125,11 @@ package."
   (unless (version< emacs-version "29")
     (add-to-list 'major-mode-remap-alist (cons 'javascript-mode #'js2-mode))
     (add-to-list 'major-mode-remap-alist (cons 'js-mode #'js2-mode))))
+
+;; Lua configuration
+
+(use-package lua-mode
+  :ensure t)
 
 ;; Python configuration
 
@@ -1211,10 +1164,10 @@ when called interactively."
 ;; could be useful to write a better version of my funciton
 (use-package python
   :custom
+  (python-interpreter *python-interpreter-binary*)
+  (python-shell-interpreter *python-interpreter-binary*)
   (python-indent-offset 4)
-  (python-shell-completion-native-enable ; TODO possibly caused by not installing readline from PyPI
-   (if (not (equal system-type 'darwin)) t)
-   "Native shell completion doesn't work on MacOS")
+  (python-shell-completion-native-enable t)
   :bind
   ;; Remaps that mimic the behavior of ESS
   (:map python-mode-map
@@ -1225,10 +1178,10 @@ when called interactively."
    ("C-c C-c" . python-shell-send-paragraph-or-region))
   :init ; these can be done with local variables
   (setenv "PYTHONPATH"
-      (string-join
-       (mapcar #'expand-file-name *additional-python-source-paths*)
-       path-separator))
-  (when (file-directory-p *python-virtual-environment-home-path*)
+          (string-join
+           (mapcar #'expand-file-name *additional-python-source-paths*)
+           path-separator))
+  (when *python-virtual-environment-home-path* ; FIXME  why use `when'?
     ;; The easiest way to let pyvenv etc. know where to create virtual environments
     (setenv "WORKON_HOME" (expand-file-name *python-virtual-environment-home-path*))))
 
@@ -1248,8 +1201,8 @@ when called interactively."
   ((python-mode python-ts-mode inferior-python-mode) . pyvenv-mode)
   :config
   (setq pyvenv-mode-line-indicator
-    '(pyvenv-virtual-env-name
-      (#("[pyvenv:" 1 6 (face bold)) pyvenv-virtual-env-name "] "))))
+        '(pyvenv-virtual-env-name
+          (#("[pyvenv:" 1 6 (face bold)) pyvenv-virtual-env-name "] "))))
 
 (use-package jupyter
   :ensure t)
@@ -1263,22 +1216,29 @@ when called interactively."
   :init
   ;; (with-eval-after-load 'mailcap
     ;; (add-to-list 'mailcap-user-mime-data '((viewer . (concat *ein-image-viewer* " %s"))
-                       ;; (type . "image/png"))))
+                                           ;; (type . "image/png"))))
   )
 
 (use-package ein-notebook
   :bind
   (:map ein:notebook-mode-map
-    ("<S-return>" . ein:worksheet-execute-cell-and-insert-below-km)
-    ("C-c <deletechar>" . ein:worksheet-delete-cell)
-    ("M-n" . ein:worksheet-goto-next-input-km)
-    ("M-p" . ein:worksheet-goto-prev-input-km)))
+        ("<S-return>" . ein:worksheet-execute-cell-and-insert-below-km)
+        ("C-c <deletechar>" . ein:worksheet-delete-cell)
+        ("M-n" . ein:worksheet-goto-next-input-km)
+        ("M-p" . ein:worksheet-goto-prev-input-km)))
 
 (use-package ein-notebooklist
   :bind
   (:map ein:notebooklist ("C-c C-k" . ein:stop)))
 
 ;; C/C++ configuration and ccls
+
+(defun lm/fontity-notes (modes)
+  (dolist (mode modes)
+    (font-lock-add-keywords
+     mode
+     '(("\\<\\(TODO\\)" 1 'font-lock-warning-face prepend)
+       ("\\<\\(FIXME\\)" . 'error)))))
 
 (use-package cc-mode
   :preface
@@ -1291,13 +1251,14 @@ when called interactively."
   ((c-mode c++-mode c-or-c++-mode) . lm/c-set-default-style)
   :bind
   (:map c-mode-map
-    ("<f7>" . compile)
-    ("<f5>" . gud-gdb)
-  :map c++-mode-map
-    ("<f7>" . compile)
-    ("<f5>" . gud-gdb)))
+        ("<f7>" . compile)
+        ("<f5>" . gud-gdb)
+   :map c++-mode-map
+        ("<f7>" . compile)
+        ("<f5>" . gud-gdb))
+  :init
+  (lm/fontity-notes '(c-mode c++-mode)))
 
-;; Unlike for other languages (Python), c-ts-mode and c++-ts-mode are their own package
 (use-package c-ts-mode
   :hook
   ((c-ts-mode c++-ts-mode c-or-c++-ts-mode) . lm/untabified-indent)
@@ -1306,17 +1267,18 @@ when called interactively."
   (c-ts-mode-indent-style 'bsd)
   :bind
   (:map c-ts-mode-map
-    ("<f7>" . compile)
-    ("<f5>" . gud-gdb)
-   :map c++-ts-mode-map
-    ("<f7>" . compile)
-    ("<f5>" . gud-gdb))
+        ("<f7>" . compile)
+        ("<f5>" . gud-gdb)
+        :map c++-ts-mode-map
+        ("<f7>" . compile)
+        ("<f5>" . gud-gdb))
   ;; :config
   ;; TODO The problem of feint-overwriting completions could be solved customizing
   ;; `company-capf-disabled-functions'. Worth a look.
   ;; Also here: https://github.com/minad/corfu/discussions/400
   ;; (setq-local company-backends (remq 'company-dabbrev company-backends))
-  )
+  :init
+  (lm/fontity-notes '(c-ts-mode c++-ts-mode)))
 
 (use-package make-mode
   :bind
@@ -1330,18 +1292,16 @@ when called interactively."
   :custom
   (compile-command "make -kj "))
 
-;; Native debugger interface (`gud')
-
 (use-package gdb-mi
   :custom
-  (gud-gdb-command-name (format "%s -i=mi" *gdb-binary*)))
+  (gud-gdb-command-name *c-debugger-command*))
 
 ;; Company backend for C/C++ headers
 (use-package company-c-headers
   :ensure t
   :after company
   :config
-  (add-to-list 'company-backends 'company-c-headers)
+  (add-to-list 'company-backends #'company-c-headers)
   ;; Ad-hoc config (should cover most cases)
   (dolist (path *additional-include-paths*)
     (add-to-list 'company-c-headers-path-system (expand-file-name path))))
@@ -1352,7 +1312,8 @@ when called interactively."
 (use-package ccls
   :ensure t
   :custom
-  (ccls-executable *c/c++-lsp-server-binary*))
+  (ccls-executable (or (executable-find "ccls")
+                       *c/c++-lsp-server-binary*)))
 
 (use-package glsl-mode
   :ensure t
@@ -1366,26 +1327,15 @@ when called interactively."
 (use-package odin-mode
   :preface
 
-  (defun lm/odin-project-name ()
-    (interactive)
-    (save-mark-and-excursion
-      (goto-char (point-min))
-      ()
-      (re-search-forward "[[:space:]]*package[[:space:]]+\\([[:alnum:]]+\\)")
-      (match-string 1)))
-
   (defun lm/odin-compile ()
     (interactive)
-    (compile (format "odin build . -debug -o:none")))
+    (compile (format "odin build %s -debug" (buffer-file-name))))
 
-  :load-path "~/.local/share/emacs/lisp/"
+  :load-path "c:\\msys64\\home\\Lorenzo\\.local\\share\\emacs\\lisp"
   :commands odin-mode
-  :hook
-  (odin-mode . lm/untabified-indent)
-  :init
-  (setenv "ODIN_ROOT" "/usr/lib/odin")
-  :bind (:map odin-mode-map
-              ("<f7>" . lm/odin-compile)))
+  :bind
+  (:map odin-mode-map
+        ("<f7>" . lm/odin-compile)))
 
 ;; Common Lisp support
 
@@ -1394,7 +1344,14 @@ when called interactively."
   :commands slime
   :bind (:map lisp-mode-map ("C-c s" . slime))
   :init
-  (customize-set-variable 'inferior-lisp-program *lisp-binary*))
+  (customize-set-variable 'inferior-lisp-program *lisp-binary*)
+  :hook
+  ;; Browsing the Web 1.0 CLHS is comfier from within Emacs
+  (lisp-mode . (lambda ()
+                 (setq-local browse-url-browser-function
+                             (lambda (a &optional b)
+                               ;; (other-window 1)
+                               (eww-browse-url a t))))))
 
 (use-package slime-company
   :ensure t
@@ -1433,17 +1390,11 @@ when called interactively."
   :ensure t
   :bind
   (:map gdscript-mode-map
-    ("C-c <" . gdscript-indent-shift-left)
-    ("C-c >" . gdscript-indent-shift-right))
+        ("C-c <" . gdscript-indent-shift-left)
+        ("C-c >" . gdscript-indent-shift-right))
   :custom
   (gdscript-use-tab-indents t)
   (gdscript-godot-executable
    (expand-file-name *godot-app-path*)))
 
-
-;;;
-;;; Load `Customize' setup
-;;;
-
-
-(load-file custom-file)
+;;; init.el ends here

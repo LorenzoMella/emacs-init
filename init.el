@@ -174,10 +174,10 @@ Set it to nil to append to this file.")
   "Resizes the frame to about two thirds of the screen."
   (interactive '((window-frame) 1.0))
   (let* ((workarea (frame-monitor-attribute 'workarea))
-	 (new-height (elt workarea 3))
-	 (new-width (floor (* new-height width-fraction)))
-	 (top-left-x (+ (elt workarea 0) (/ (- (elt workarea 2) new-width) 2)))
-	 (top-left-y (elt workarea 1)))
+     (new-height (elt workarea 3))
+     (new-width (floor (* new-height width-fraction)))
+     (top-left-x (+ (elt workarea 0) (/ (- (elt workarea 2) new-width) 2)))
+     (top-left-y (elt workarea 1)))
     (set-frame-position (window-frame) top-left-x top-left-y)
     ;; TODO: somehow it is not centered. Fringes problem
     (set-frame-size (window-frame) new-width new-height t)))
@@ -186,10 +186,10 @@ Set it to nil to append to this file.")
   "Resizes the frame to cover the left half-screen."
   (interactive '((window-frame)))
   (let* ((workarea (frame-monitor-attribute 'workarea))
-	 (new-height (elt workarea 3))
-	 (new-width (round (/ (elt workarea 2) 2.0)))
-	 (top-left-x (elt workarea 0))
-	 (top-left-y (elt workarea 1)))
+     (new-height (elt workarea 3))
+     (new-width (round (/ (elt workarea 2) 2.0)))
+     (top-left-x (elt workarea 0))
+     (top-left-y (elt workarea 1)))
     (set-frame-position (window-frame) top-left-x top-left-y)
     (set-frame-size (window-frame) new-width new-height t)))
 
@@ -197,10 +197,10 @@ Set it to nil to append to this file.")
   "Resizes the frame to cover the right half-screen."
   (interactive '((window-frame)))
   (let* ((workarea (frame-monitor-attribute 'workarea))
-	 (new-height (elt workarea 3))
-	 (new-width (round (/ (elt workarea 2) 2.0)))
-	 (top-left-x (+ new-width (elt workarea 0)))
-	 (top-left-y (elt workarea 1)))
+     (new-height (elt workarea 3))
+     (new-width (round (/ (elt workarea 2) 2.0)))
+     (top-left-x (+ new-width (elt workarea 0)))
+     (top-left-y (elt workarea 1)))
     (set-frame-position (window-frame) top-left-x top-left-y)
     (set-frame-size (window-frame) new-width new-height t)))
 
@@ -209,13 +209,13 @@ Set it to nil to append to this file.")
 and line truncation."
   (interactive)
   (cond (visual-line-mode
-	 (visual-line-mode -1)
-	 (toggle-truncate-lines -1))
-	(truncate-lines
-	 (visual-line-mode 1)
-	 (message "Visual Line Mode enabled"))
-	(t    ; state here = (not truncate-lines)
-	 (toggle-truncate-lines 1))))
+     (visual-line-mode -1)
+     (toggle-truncate-lines -1))
+    (truncate-lines
+     (visual-line-mode 1)
+     (message "Visual Line Mode enabled"))
+    (t    ; state here = (not truncate-lines)
+     (toggle-truncate-lines 1))))
 
 (defun lm/untabified-indent ()
   (indent-tabs-mode -1))
@@ -224,9 +224,9 @@ and line truncation."
   "Quick interactive transparency adjustment."
   (interactive "NEnter alpha level: ")
   (if (or (version< emacs-version "29")
-		  (not (eq (window-system) 'x)))
-	  (set-frame-parameter frame 'alpha alpha)
-	(set-frame-parameter frame 'alpha-background alpha)))
+          (not (eq (window-system) 'x)))
+      (set-frame-parameter frame 'alpha alpha)
+    (set-frame-parameter frame 'alpha-background alpha)))
 
 (defalias 'adjust-transparency 'lm/adjust-transparency)
 
@@ -246,15 +246,15 @@ But when files are marked, it opens all of them appropriately."
   (interactive "P")
   (dolist (file (dired-get-marked-files nil nil nil nil t))
     (let ((browse-url-browser-function
-	   (if secondary
-	       browse-url-secondary-browser-function
-	     browse-url-browser-function))
-	  ;; Some URL handlers open files in Emacs.  We want to always
-	  ;; open in a browser, so disable those.
-	  (browse-url-default-handlers nil))
+       (if secondary
+           browse-url-secondary-browser-function
+         browse-url-browser-function))
+      ;; Some URL handlers open files in Emacs.  We want to always
+      ;; open in a browser, so disable those.
+      (browse-url-default-handlers nil))
       (if file
-	  (browse-url-of-file (expand-file-name file))
-	(error "No file on this line")))))
+      (browse-url-of-file (expand-file-name file))
+    (error "No file on this line")))))
 
 (defun lm/browse-file-directory ()
   (interactive)
@@ -267,7 +267,7 @@ not."
   (let ((modified-tick (buffer-modified-tick)))
     (apply cleanup-fn args)
     (if (> (buffer-modified-tick) modified-tick)
-	(message "Excess whitespace deleted")
+    (message "Excess whitespace deleted")
       (message "(No whitespace to clean up)"))))
 
 (defvar *excluded-grep-directories*
@@ -282,17 +282,17 @@ P
 MExcluded directories (space-separated):\s
 MExclude files with regexp: ")
   (setq exclude-dirs (string-split exclude-dirs nil t nil)
-	exclude-dirs (append exclude-dirs *excluded-grep-directories*))
+    exclude-dirs (append exclude-dirs *excluded-grep-directories*))
   (if-let ((proj (project-current)))
       (let ((default-directory (project-root proj))
-	    (grep-format
-	     "grep --extended-regexp --color=auto --null -nHIr %s %s %s -e \"%s\" .")
-	    (case-insensitive-option (if case-insensitive "-i" ""))
-	    (exclude-dir-options
-	     (seq-reduce (lambda (x y) (format "%s --exclude-dir=\"%s\"" x y)) exclude-dirs ""))
-	    (exclude-option
-	     (if (string-empty-p exclude-glob) "" (format "--exclude=\"%s\"" exclude-glob))))
-	(grep (format grep-format case-insensitive-option exclude-dir-options exclude-option regexp)))
+        (grep-format
+         "grep --extended-regexp --color=auto --null -nHIr %s %s %s -e \"%s\" .")
+        (case-insensitive-option (if case-insensitive "-i" ""))
+        (exclude-dir-options
+         (seq-reduce (lambda (x y) (format "%s --exclude-dir=\"%s\"" x y)) exclude-dirs ""))
+        (exclude-option
+         (if (string-empty-p exclude-glob) "" (format "--exclude=\"%s\"" exclude-glob))))
+    (grep (format grep-format case-insensitive-option exclude-dir-options exclude-option regexp)))
     (message "(Buffer %s is not part of a project)" (buffer-name))))
 
 (defun lm/vterm-right (&optional arg)
@@ -318,7 +318,7 @@ MExclude files with regexp: ")
 
 ;; Package management will be handled by use-package
 (when (and (version< emacs-version "29.0.60")
-	   (not (package-installed-p 'use-package)))
+       (not (package-installed-p 'use-package)))
   (package-refresh-contents)
   (package-install 'use-package))
 
@@ -392,7 +392,7 @@ MExclude files with regexp: ")
 ;; Remap keys to more convenient commands
 (bind-key [remap kill-buffer] #'kill-current-buffer)
 (bind-key [remap kill-buffer] #'quit-window ; Never kill *scratch* by accident
-	  lisp-interaction-mode-map (string= (buffer-name) "*scratch*"))
+      lisp-interaction-mode-map (string= (buffer-name) "*scratch*"))
 (bind-key [remap capitalize-word] #'capitalize-dwim) ; the dwim-versions work on regions too
 (bind-key [remap downcase-word] #'downcase-dwim)
 (bind-key [remap upcase-word] #'upcase-dwim)
@@ -495,7 +495,7 @@ MExclude files with regexp: ")
   :config
   ;; Trash behavior on MacOS
   (when (and delete-by-moving-to-trash
-	     (eq window-system 'ns))
+         (eq window-system 'ns))
     (advice-add 'move-file-to-trash :override #'lm/macos-move-file-to-trash))
   ;; Additional file types
   (dolist (mode-spec *additional-auto-modes*)
@@ -553,18 +553,18 @@ MExclude files with regexp: ")
   :bind
   ("C-c a" . org-agenda)
   (:map org-mode-map
-	("C-c l" . org-toggle-link-display)
-	("C-c t" . org-tags-view)
-	("M-p" . org-backward-element)
-	("M-n" . org-forward-element)
-	("M-{" . org-backward-paragraph)
-	("M-}" . org-forward-paragraph))
+    ("C-c l" . org-toggle-link-display)
+    ("C-c t" . org-tags-view)
+    ("M-p" . org-backward-element)
+    ("M-n" . org-forward-element)
+    ("M-{" . org-backward-paragraph)
+    ("M-}" . org-forward-paragraph))
   :config
   ;; Additional code-block expansions
   (dolist (elem '(("b" . "src bash")
-		  ("conf" . "src conf")
-		  ("el" . "src emacs-lisp")
-		  ("py" . "src python")))
+          ("conf" . "src conf")
+          ("el" . "src emacs-lisp")
+          ("py" . "src python")))
     (add-to-list 'org-structure-template-alist elem))
   ;; Adjust the LaTeX rendering scale multiplier
   (plist-put org-format-latex-options :scale *latex-preview-scaling-in-org*)
@@ -577,8 +577,8 @@ MExclude files with regexp: ")
   :after org
   :config
   (dolist (elem '(("t" . "title")
-		  ("au" . "author")
-		  ("d" . "date")))
+          ("au" . "author")
+          ("d" . "date")))
     (add-to-list 'org-tempo-keywords-alist elem)))
 
 ;; Help buffer customization
@@ -646,9 +646,9 @@ MExclude files with regexp: ")
   (tab-width 4)
   (line-spacing *global-line-spacing*)
   (frame-resize-pixelwise t
-			  "Resize window pixel-wise with mouse")
+              "Resize window pixel-wise with mouse")
   (visible-bell t
-		"System-dependent visual replacement for the beep warning
+        "System-dependent visual replacement for the beep warning
 sound (alternatively, check the mode-line-bell package)")
   :config
   (adjust-transparency *transparency-alpha*)
@@ -659,7 +659,7 @@ sound (alternatively, check the mode-line-bell package)")
      (lm/string-from-file *initial-scratch-message*)))
   ;; Initial frame fix under Gnome
   (when (and (memq (window-system) '(x pgtk))
-	     (string-match-p "gnome" (getenv "DESKTOP_SESSION")))
+         (string-match-p "gnome" (getenv "DESKTOP_SESSION")))
     (set-frame-width nil 90)
     (set-frame-height nil 35)))
 
@@ -731,7 +731,7 @@ sound (alternatively, check the mode-line-bell package)")
 ;; Set the environment locale in case Emacs defaults to nil or "C"
 ;; (this may happen on MacOS)
 (dolist (env-var '("LANG" "LANGUAGE" "LC_CTYPE" "LC_COLLATE"
-		   "LC_TIME" "LC_MESSAGES" "LC_MONETARY"))
+           "LC_TIME" "LC_MESSAGES" "LC_MONETARY"))
   (let ((locale (getenv env-var)))
     (when (or (null locale) (string= locale "C"))
       (setenv env-var "en_US.UTF-8"))))
@@ -748,17 +748,17 @@ sound (alternatively, check the mode-line-bell package)")
   (add-to-list 'exec-path (expand-file-name path)))
 
 (setenv "PATH"
-	(string-join
-	 (list (string-join exec-path path-separator)
-	       (getenv "PATH"))
-	 path-separator))
+    (string-join
+     (list (string-join exec-path path-separator)
+           (getenv "PATH"))
+     path-separator))
 
 ;; Also update man paths
 (setenv "MANPATH"
-	(string-join
-	 (cons (getenv "MANPATH")
-	       (mapcar #'expand-file-name *additional-man-paths*))
-	 path-separator))
+    (string-join
+     (cons (getenv "MANPATH")
+           (mapcar #'expand-file-name *additional-man-paths*))
+     path-separator))
 
 (use-package term
   :preface
@@ -933,6 +933,7 @@ sound (alternatively, check the mode-line-bell package)")
    (prog-mode . show-paren-mode)
    (prog-mode . display-line-numbers-mode)
    (prog-mode . electric-pair-local-mode)
+   (prog-mode . lm/untabified-indent)
    (prog-mode . (lambda () (add-hook 'before-save-hook #'whitespace-cleanup)))))
 
 ;; Tree-Sitter grammars configuration
@@ -947,13 +948,13 @@ sound (alternatively, check the mode-line-bell package)")
     (customize-set-variable
      'major-mode-remap-alist
      (append major-mode-remap-alist
-	     '((c-mode . c-ts-mode)
-	       (c++-mode . c++-ts-mode)
-	       (c-or-c++-mode . c-or-c++-ts-mode)
-	       (css-mode . css-ts-mode)
-	       (gdscript-mode . gdscript-ts-mode)
-	       (python-mode . python-ts-mode)
-	       (sh-mode . bash-ts-mode))))))
+         '((c-mode . c-ts-mode)
+           (c++-mode . c++-ts-mode)
+           (c-or-c++-mode . c-or-c++-ts-mode)
+           (css-mode . css-ts-mode)
+           (gdscript-mode . gdscript-ts-mode)
+           (python-mode . python-ts-mode)
+           (sh-mode . bash-ts-mode))))))
 
 ;; Magit: highly comfy git interface
 (use-package magit
@@ -966,17 +967,17 @@ sound (alternatively, check the mode-line-bell package)")
 (use-package autoinsert
   :config
   (setq auto-insert-alist
-	(assoc-delete-all "C / C++ header" auto-insert-alist
-			  (lambda (x y) (and (consp x)
-					     (stringp (cdr x))
-					     (string= (cdr x) y)))))
+    (assoc-delete-all "C / C++ header" auto-insert-alist
+              (lambda (x y) (and (consp x)
+                         (stringp (cdr x))
+                         (string= (cdr x) y)))))
   (define-auto-insert
     '("\\.\\([Hh]\\|hh\\|hpp\\|hxx\\|h\\+\\+\\)\\'" . "C / C++ header")
     '((thread-last buffer-file-name
-		   (file-name-nondirectory)
-		   (upcase)
-		   (replace-regexp-in-string "\\.[^.]*\\+[^.]*" "P")
-		   (replace-regexp-in-string "[^A-Z0-9]" "_"))
+           (file-name-nondirectory)
+           (upcase)
+           (replace-regexp-in-string "\\.[^.]*\\+[^.]*" "P")
+           (replace-regexp-in-string "[^A-Z0-9]" "_"))
       "#ifndef H_" str \n
       "#define H_" str \n \n
       _
@@ -1101,8 +1102,8 @@ sound (alternatively, check the mode-line-bell package)")
   :hook
   (sql-mode . sqlind-minor-mode)
   :bind (:map sql-mode-map
-	      ("C-c C-p" . sql-connect)
-	      ("C-<return>" . sql-send-paragraph)))
+          ("C-c C-p" . sql-connect)
+          ("C-<return>" . sql-send-paragraph)))
 
 ;; ESS - Emacs Speaks Statistics: R and R Markdown suite
 
@@ -1153,15 +1154,15 @@ package."
   :after js-comint
   :bind
   (:map js-mode-map
-	("C-c C-z" . #'js-comint-repl)
-	("C-c C-c" . #'js-comint-send-last-sexp)
-	("C-c C-r" . #'js-comint-send-region)
-	("C-c C-b" . #'js-comint-send-buffer))
+    ("C-c C-z" . #'js-comint-repl)
+    ("C-c C-c" . #'js-comint-send-last-sexp)
+    ("C-c C-r" . #'js-comint-send-region)
+    ("C-c C-b" . #'js-comint-send-buffer))
   (:map js-ts-mode-map
-	("C-c C-z" . #'js-comint-repl)
-	("C-c C-c" . #'js-comint-send-last-sexp)
-	("C-c C-r" . #'js-comint-send-region)
-	("C-c C-b" . #'js-comint-send-buffer)))
+    ("C-c C-z" . #'js-comint-repl)
+    ("C-c C-c" . #'js-comint-send-last-sexp)
+    ("C-c C-r" . #'js-comint-send-region)
+    ("C-c C-b" . #'js-comint-send-buffer)))
 
 (use-package js2-mode
   :ensure t
@@ -1217,9 +1218,9 @@ when called interactively."
    ("C-c C-c" . python-shell-send-paragraph-or-region))
   :init ; these can be done with local variables
   (setenv "PYTHONPATH"
-	  (string-join
-	   (mapcar #'expand-file-name *additional-python-source-paths*)
-	   path-separator))
+      (string-join
+       (mapcar #'expand-file-name *additional-python-source-paths*)
+       path-separator))
   (when (file-directory-p *python-virtual-environment-home-path*)
     ;; The easiest way to let pyvenv etc. know where to create virtual environments
     (setenv "WORKON_HOME" (expand-file-name *python-virtual-environment-home-path*))))
@@ -1240,8 +1241,8 @@ when called interactively."
   ((python-mode python-ts-mode inferior-python-mode) . pyvenv-mode)
   :config
   (setq pyvenv-mode-line-indicator
-	'(pyvenv-virtual-env-name
-	  (#("[pyvenv:" 1 6 (face bold)) pyvenv-virtual-env-name "] "))))
+    '(pyvenv-virtual-env-name
+      (#("[pyvenv:" 1 6 (face bold)) pyvenv-virtual-env-name "] "))))
 
 (use-package jupyter
   :ensure t)
@@ -1255,16 +1256,16 @@ when called interactively."
   :init
   ;; (with-eval-after-load 'mailcap
     ;; (add-to-list 'mailcap-user-mime-data '((viewer . (concat *ein-image-viewer* " %s"))
-					   ;; (type . "image/png"))))
+                       ;; (type . "image/png"))))
   )
 
 (use-package ein-notebook
   :bind
   (:map ein:notebook-mode-map
-	("<S-return>" . ein:worksheet-execute-cell-and-insert-below-km)
-	("C-c <deletechar>" . ein:worksheet-delete-cell)
-	("M-n" . ein:worksheet-goto-next-input-km)
-	("M-p" . ein:worksheet-goto-prev-input-km)))
+    ("<S-return>" . ein:worksheet-execute-cell-and-insert-below-km)
+    ("C-c <deletechar>" . ein:worksheet-delete-cell)
+    ("M-n" . ein:worksheet-goto-next-input-km)
+    ("M-p" . ein:worksheet-goto-prev-input-km)))
 
 (use-package ein-notebooklist
   :bind
@@ -1283,11 +1284,11 @@ when called interactively."
   ((c-mode c++-mode c-or-c++-mode) . lm/c-set-default-style)
   :bind
   (:map c-mode-map
-	("<f7>" . compile)
-	("<f5>" . gud-gdb)
-	:map c++-mode-map
-	("<f7>" . compile)
-	("<f5>" . gud-gdb)))
+    ("<f7>" . compile)
+    ("<f5>" . gud-gdb)
+    :map c++-mode-map
+    ("<f7>" . compile)
+    ("<f5>" . gud-gdb)))
 
 (use-package c-ts-mode
   :hook
@@ -1297,11 +1298,11 @@ when called interactively."
   (c-ts-mode-indent-style 'bsd)
   :bind
   (:map c-ts-mode-map
-	("<f7>" . compile)
-	("<f5>" . gud-gdb)
+    ("<f7>" . compile)
+    ("<f5>" . gud-gdb)
    :map c++-ts-mode-map
-	("<f7>" . compile)
-	("<f5>" . gud-gdb))
+    ("<f7>" . compile)
+    ("<f5>" . gud-gdb))
   ;; :config
   ;; TODO The problem of feint-overwriting completions could be solved customizing
   ;; `company-capf-disabled-functions'. Worth a look.
@@ -1312,8 +1313,10 @@ when called interactively."
 (use-package make-mode
   :bind
   (:map makefile-mode-map
-	("<f7>" . compile)
-	("<f5>" . gud-gdb)))
+    ("<f7>" . compile)
+    ("<f5>" . gud-gdb))
+  :hook
+  (make-mode . indent-tabs-mode))
 
 (use-package compile
   :custom
@@ -1401,8 +1404,8 @@ when called interactively."
   :ensure t
   :bind
   (:map gdscript-mode-map
-	("C-c <" . gdscript-indent-shift-left)
-	("C-c >" . gdscript-indent-shift-right))
+    ("C-c <" . gdscript-indent-shift-left)
+    ("C-c >" . gdscript-indent-shift-right))
   :custom
   (gdscript-use-tab-indents t)
   (gdscript-godot-executable

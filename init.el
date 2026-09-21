@@ -288,12 +288,6 @@ MExclude files with regexp: ")
     (grep (format grep-format case-insensitive-option exclude-dir-options exclude-option regexp)))
     (message "(Buffer %s is not part of a project)" (buffer-name))))
 
-(defun lm/vterm-right (&optional arg)
-  "Displays `vterm' on the right of the screen, starting a terminal if necessary."
-  (interactive "P")
-  (if (= 0 (window-pixel-left))
-      (vterm-other-window arg)
-    (vterm arg)))
 
 
 ;;;
@@ -763,6 +757,15 @@ that have been moved to the Bin."
 
 (use-package vterm
   :ensure t
+  :preface
+
+  (defun lm/vterm-right (&optional arg)
+    "Displays `vterm' in a window to the right, starting a terminal if necessary."
+    (interactive "P")
+    (if (= 0 (window-pixel-left))
+        (vterm-other-window arg)
+      (vterm arg)))
+
   :custom
   (vterm-max-scrollback 10000))
 

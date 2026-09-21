@@ -220,6 +220,7 @@ and line truncation."
      (toggle-truncate-lines 1))))
 
 (defun lm/untabified-indent ()
+  "Used in hooks."
   (indent-tabs-mode -1))
 
 (defun lm/adjust-transparency (alpha &optional frame)
@@ -917,7 +918,7 @@ MExclude files with regexp: ")
    (prog-mode . show-paren-mode)
    (prog-mode . display-line-numbers-mode)
    (prog-mode . electric-pair-local-mode)
-   (prog-mode . lm/untabified-indent)
+   (prog-mode . lm/untabified-indent) ; TODO It might affect modes that require TABs
    (prog-mode . (lambda () (add-hook 'before-save-hook #'whitespace-cleanup)))))
 
 ;; Tree-Sitter grammars configuration
@@ -1266,7 +1267,6 @@ when called interactively."
     (c-set-style "stroustrup"))
 
   :hook
-  ((c-mode c++-mode c-or-c++-mode) . lm/untabified-indent)
   ((c-mode c++-mode c-or-c++-mode) . lm/c-set-default-style)
   :bind
   (:map c-mode-map
@@ -1278,8 +1278,6 @@ when called interactively."
 
 ;; Unlike for other languages (Python), c-ts-mode and c++-ts-mode are their own package
 (use-package c-ts-mode
-  :hook
-  ((c-ts-mode c++-ts-mode c-or-c++-ts-mode) . lm/untabified-indent)
   :custom
   (c-ts-mode-indent-offset 4)
   (c-ts-mode-indent-style 'bsd)
@@ -1303,7 +1301,8 @@ when called interactively."
     ("<f7>" . compile)
     ("<f5>" . gud-gdb))
   :hook
-  (make-mode . indent-tabs-mode))
+  ;; Took me a while to figure out that the name is not "make-mode-hook"!
+  (makefile-mode . indent-tabs-mode))
 
 (use-package compile
   :custom
@@ -1336,7 +1335,6 @@ when called interactively."
 (use-package glsl-mode
   :ensure t
   :hook
-  (glsl-mode . lm/untabified-indent)
   ;; `glsl-mode' uses the `cc-mode' engine
   (glsl-mode . lm/c-set-default-style))
 

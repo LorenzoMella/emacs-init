@@ -288,6 +288,12 @@ MExclude files with regexp: ")
     (grep (format grep-format case-insensitive-option exclude-dir-options exclude-option regexp)))
     (message "(Buffer %s is not part of a project)" (buffer-name))))
 
+(defun lm/fontify-notes ()
+  (font-lock-add-keywords
+   nil
+   '(("\\<\\(TODO\\)" 1 'font-lock-warning-face prepend)
+     ;; ("\\<\\(NOTE\\)" 1 'font-lock-warning-face prepend)
+     ("\\<\\(FIXME\\)" 1 'error prepend))))
 
 
 ;;;
@@ -925,6 +931,7 @@ that have been moved to the Bin."
    (prog-mode . show-paren-mode)
    (prog-mode . display-line-numbers-mode)
    (prog-mode . electric-pair-local-mode)
+   (prog-mode . lm/fontify-notes)
    (prog-mode . lm/untabified-indent) ; TODO It might affect modes that require TABs
    (prog-mode . (lambda () (add-hook 'before-save-hook #'whitespace-cleanup)))))
 

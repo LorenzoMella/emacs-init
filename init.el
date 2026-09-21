@@ -131,11 +131,11 @@
   "Path to the Godot or Godot fork executable.")
 
 ;; Other settings
-(defvar *gc-bytes* (* 50 1024 1024) ; 50MB
+(defvar *gc-bytes* (* 50 1024 1024) ; 50MiB
   "Preferred heap threshold size to start garbage collection.")
 
-(defvar *custom-file-name* (expand-file-name "custom-file.el" user-emacs-directory)
-  "`customize' will save its settings in this file.
+(defvar *custom-file-name* "custom-file.el"
+  "`customize' will save its settings to this file.
 Set it to nil to append to this file.")
 
 (defvar *transparency-alpha* 98
@@ -328,26 +328,6 @@ MExclude files with regexp: ")
 (use-package gnu-elpa-keyring-update
   :ensure t)
 
-
-;;;
-;;; `Customize' setup
-;;;
-
-
-(setq custom-file (expand-file-name *custom-file-name* user-emacs-directory))
-
-(unless (file-exists-p *custom-file-name*)
-  (make-empty-file *custom-file-name*))
-
-
-;;;
-;;; Process behavior of the current Emacs session
-;;;
-
-
-;; Set the heap threshold for garbage collection
-(customize-set-variable 'gc-cons-threshold *gc-bytes*)
-
 ;; Server configuration
 (use-package server
   :config
@@ -407,26 +387,6 @@ MExclude files with regexp: ")
 (bind-key "M-s r" #'lm/rgrep-project)
 (bind-key "C-c t" #'lm/vterm-right)
 (bind-key "C-x 4 k" #'lm/kill-buffer-other-window)
-
-;; Always visualize column numbers
-(column-number-mode)
-
-;; Replace/delete the active region when keys/backspace are pressed
-(delete-selection-mode)
-
-;; Follow symlinks when calling find-file (useful for git awareness)
-(customize-set-variable 'find-file-visit-truename t)
-
-;; Give more leeway to the fill column
-(customize-set-variable 'fill-column 80)
-
-;; No French spacing
-(customize-set-variable 'sentence-end-double-space nil)
-
-;; Quicken many confirmation prompts
-(if (boundp 'use-short-answers)
-    (customize-set-variable 'use-short-answers t)
-  (defalias 'yes-or-no-p 'y-or-n-p))
 
 ;; Mouse configuration
 
@@ -630,8 +590,6 @@ MExclude files with regexp: ")
 ;;;
 
 
-;; TODO Set up `move-frame-functions' to correctly update the fullscreen position when switching screens
-
 (use-package emacs
   :preface
 
@@ -642,31 +600,59 @@ MExclude files with regexp: ")
       (insert-file-contents path)
       (buffer-string))))
 
+  (defun lm/make-path-string (path-env-var path-list)
+    (string-join
+     (list (string-join path-list path-separator)
+           (getenv path-env-var))))
+
   :custom
+  (gc-cons-threshold *gc-bytes*)
+  (read-process-output-max 1000000) ; TODO Experimental. See variable description.
   (tab-width 4)
   (line-spacing *global-line-spacing*)
-  (frame-resize-pixelwise t
-    "Resize window pixel-wise with mouse")
-  (visible-bell t
-    "System-dependent visual replacement for the beep warning
-sound (alternatively, check the mode-line-bell package)")
+  (visible-bell t)
+  (fill-column 80 "Give more leeway to the fill column")
+  (sentence-end-double-space nil "No French spacing")
   :config
-  (when (display-graphic-p)
-    ;; Resize window pixel-wise with mouse
-    (customize-set-variable 'frame-resize-pixelwise t)
-    ;; Optionally transparent frame
-    (lm/adjust-transparency *transparency-alpha*))
+  ;; Always visualize column numbers
+  (column-number-mode)
+  ;; Replace/delete the active region when keys/backspace are pressed
+  (delete-selection-mode)
+  ;; Quicken many confirmation prompts
+  (if (boundp 'use-short-answers)
+      (customize-set-variable 'use-short-answers t)
+    (defalias 'yes-or-no-p 'y-or-n-p))
+  ;; Add additional paths the exec-path list
+  (add-to-list 'exec-path (expand-file-name *texlive-bin-path*))
+  (dolist (path (nreverse (mapcar #'expand-file-name *additional-bin-paths*)))
+    (add-to-list 'exec-path path))
+  ;; Correspondingly update the process PATH variable
+  (setenv "PATH" (lm/make-path-string "PATH" exec-path))
+  ;; Also update MANPATH
+  (setenv "MANPATH"
+          (lm/make-path-string "MANPATH" (mapcar #'expand-file-name *additional-man-paths*)))
   ;; Replace the default scratch message
   (when (file-exists-p *initial-scratch-message*)
     (customize-set-variable
      'initial-scratch-message
-     (lm/string-from-file *initial-scratch-message*)))
-  ;; Frame size fix under Gnome (prevents occasional creation of very small frames)
-  (when (and (memq (window-system) '(x pgtk))
-             (string-equal "GNOME" (getenv "XDG_CURRENT_DESKTOP")))
-    (customize-set-variable 'initial-frame-alist '((width . 90) (height . 35)))
-    (customize-set-variable 'default-frame-alist '((width . 90) (height . 35)))
-    (set-frame-size nil 90 35)))
+     (lm/string-from-file *initial-scratch-message*))))
+
+;; TODO Set up `move-frame-functions' to correctly update the fullscreen position when switching screens
+(use-package frame
+  :config
+  ;; Adjustments to graphical frames
+  (when (display-graphic-p)
+    (customize-set-variable 'frame-resize-pixelwise t)
+    (lm/adjust-transparency *transparency-alpha*)
+    ;; Frame size fix under Gnome (prevents occasional creation of very small frames)
+    (when (and (memq (window-system) '(x pgtk))
+               (string-equal "GNOME" (getenv "XDG_CURRENT_DESKTOP")))
+      ;; Choose your favorite values depending on screen size
+      (let ((width 90) (height 35))
+        (customize-set-variable 'initial-frame-alist `((width . ,width) (height . ,height)))
+        (customize-set-variable 'default-frame-alist `((width . ,width) (height . ,height)))
+        (set-frame-size nil width height)))))
+
 (use-package cus-edit
   :custom
   ;; Isolate themes not managed by `package' or `use-package' (e.g., user-created ones)
@@ -746,35 +732,18 @@ sound (alternatively, check the mode-line-bell package)")
 
 ;; Set the environment locale in case Emacs defaults to nil or "C"
 ;; (this may happen on MacOS)
-(dolist (env-var '("LANG" "LANGUAGE" "LC_CTYPE" "LC_COLLATE"
-           "LC_TIME" "LC_MESSAGES" "LC_MONETARY"))
+(dolist (env-var '("LANG" "LANGUAGE" "LC_CTYPE" "LC_NUMERIC"
+                   "LC_TIME" "LC_COLLATE" "LC_MESSAGES" "LC_MONETARY"
+                   "LC_PAPER" "LC_NAME" "LC_MEASUREMENT"))
   (let ((locale (getenv env-var)))
     (when (or (null locale) (string= locale "C"))
       (setenv env-var "en_US.UTF-8"))))
 
 
 ;;;
-;;; Environment and Shell Configuration
+;;; Shell Configuration
 ;;;
 
-
-;; Add additional paths the exec-path list and update the process PATH variable
-(add-to-list 'exec-path (expand-file-name *texlive-bin-path*))
-(dolist (path *additional-bin-paths*)
-  (add-to-list 'exec-path (expand-file-name path)))
-
-(setenv "PATH"
-    (string-join
-     (list (string-join exec-path path-separator)
-           (getenv "PATH"))
-     path-separator))
-
-;; Also update man paths
-(setenv "MANPATH"
-    (string-join
-     (cons (getenv "MANPATH")
-           (mapcar #'expand-file-name *additional-man-paths*))
-     path-separator))
 
 (use-package term
   :preface

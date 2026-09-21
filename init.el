@@ -1440,7 +1440,10 @@ when called interactively."
 ;; - the original free HTML version at:
 ;;   https://mitpress.mit.edu/sites/default/files/sicp/index.html
 (use-package sicp
-  :ensure t)
+  :ensure t
+  ;; Hack to avoid the warning, due to the lack of the `lexical-binding' cookie
+  ;; in sicp.el. `info' still sees the document.
+  :defer t)
 
 ;; GDScript support
 (use-package gdscript-mode

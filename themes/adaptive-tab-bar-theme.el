@@ -1,3 +1,5 @@
+;;; -*- lexical-binding: t; -*-
+
 (deftheme adaptive-tab-bar
   "Harmonizes the Tab Bar appearance with those themes that do not customize it.")
 

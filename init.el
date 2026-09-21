@@ -90,7 +90,10 @@
 (defvar *texlive-bin-path* "/usr/bin"
   "Path to the TeXlive binaries.")
 
-(defvar *additional-bin-paths* '("~/.local/bin" "/usr/lib/odin" "/opt/local/bin" "/usr/local/bin")
+(defvar *additional-bin-paths*
+  '("~/.local/bin"
+    "/opt/local/bin"
+    "/usr/local/bin")
   "List of paths to additional binaries.")
 
 (defvar *additional-auto-modes*
@@ -1381,6 +1384,7 @@ when called interactively."
   :preface
 
   (defun lm/odin-project-name ()
+    "TODO Unused"
     (interactive)
     (save-mark-and-excursion
       (goto-char (point-min))
@@ -1392,12 +1396,11 @@ when called interactively."
     (interactive)
     (compile (format "odin build . -debug -o:none")))
 
-  :load-path "~/.local/share/emacs/lisp/"
+  ;; TODO In Emacs 31+ one could use `user-lisp-directory' instead
+  :load-path "~/.local/share/emacs/lisp/odin-mode/"
   :commands odin-mode
-  :hook
-  (odin-mode . lm/untabified-indent)
   :init
-  (setenv "ODIN_ROOT" "/usr/lib/odin")
+  (setenv "ODIN_ROOT" (expand-file-name "~/.local/bin/Odin"))
   :bind (:map odin-mode-map
               ("<f7>" . lm/odin-compile)))
 

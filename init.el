@@ -601,8 +601,8 @@ MExclude files with regexp: ")
   :hook
   (Info-mode . visual-line-mode)
   :custom
-  (Info-additional-directory-list
-   (append Info-additional-directory-list *additional-texinfo-paths*)))
+  (Info-directory-list
+   (append  *additional-texinfo-paths* Info-default-directory-list)))
 
 ;; Doc View configuration
 (use-package doc-view

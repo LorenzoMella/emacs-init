@@ -109,6 +109,9 @@
     ("systemd/.*\\.\\(target\\|service\\|timer\\|mount\\|socket\\)\\'" . conf-windows-mode)
     ("\\.sbclrc\\'" . lisp-mode)))
 
+(defvar *additional-theme-path* (expand-file-name "themes" user-emacs-directory)
+  "Directory where the user can manually store additional theme packages.")
+
 (defvar *sql-product* 'postgres
   "The default SQL dialect in `sql-mode' buffers.")
 
@@ -664,6 +667,22 @@ sound (alternatively, check the mode-line-bell package)")
     (customize-set-variable 'initial-frame-alist '((width . 90) (height . 35)))
     (customize-set-variable 'default-frame-alist '((width . 90) (height . 35)))
     (set-frame-size nil 90 35)))
+(use-package cus-edit
+  :custom
+  ;; Isolate themes not managed by `package' or `use-package' (e.g., user-created ones)
+  (custom-file (expand-file-name *custom-file-name* user-emacs-directory))
+  (custom-theme-directory (or (and (file-exists-p *additional-theme-path*) *additional-theme-path*)
+                              custom-theme-directory))
+  :custom-face
+  ;; Add strike-through for emphasis
+  (custom-variable-obsolete
+   ((t (:inherit custom-variable-tag :strike-through t :weight normal))))
+  :config
+  ;; Create if needed and load customization file
+  (unless (file-exists-p custom-file)
+    (make-empty-file custom-file)
+    (write-region ";;; -*- lexical-binding: t -*-\n" nil custom-file nil 0))
+  (load custom-file))
 
 ;; Convert non-visible ^L (form feed) into a horizontal line
 (use-package page-break-lines
@@ -678,11 +697,6 @@ sound (alternatively, check the mode-line-bell package)")
   (display-time-interval 1)
   (display-time-default-load-average nil)
   (display-time-format "%a %d %b  %T"))
-
-;; Isolate themes not managed by `package' or `use-package' (e.g., user-created ones)
-(let ((theme-directory (expand-file-name "themes" user-emacs-directory)))
-  (when (file-exists-p theme-directory)
-    (customize-set-variable 'custom-theme-directory theme-directory)))
 
 ;; Custom face tweaks
 ;;
@@ -1441,9 +1455,3 @@ when called interactively."
    (expand-file-name *godot-app-path*)))
 
 
-;;;
-;;; Load `Customize' setup
-;;;
-
-
-(load-file custom-file)

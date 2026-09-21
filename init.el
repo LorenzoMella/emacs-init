@@ -127,9 +127,6 @@
      (sql-port 5432)))
   "Database user/role configuration.")
 
-(defvar *ein-image-viewer* "/usr/bin/open -a Preview"
-  "Image viewing program used by the EIN package (with options).")
-
 (defvar *godot-app-path* "/usr/bin/redot"
   "Path to the Godot or Godot fork executable.")
 
@@ -1274,22 +1271,18 @@ when called interactively."
 ;; EIN: Jupyter support (experimental setup: doesn't support lsp)
 (use-package ein
   :ensure t
+  :commands ein:jupyter-server-start
   :custom
   (ein:output-area-inlined-images t)
-  (ein:jupyter-default-kernel *python-interpreter-binary*)
-  :init
-  ;; (with-eval-after-load 'mailcap
-    ;; (add-to-list 'mailcap-user-mime-data '((viewer . (concat *ein-image-viewer* " %s"))
-                       ;; (type . "image/png"))))
-  )
+  (ein:jupyter-default-kernel *python-interpreter-binary*))
 
 (use-package ein-notebook
   :bind
   (:map ein:notebook-mode-map
-    ("<S-return>" . ein:worksheet-execute-cell-and-insert-below-km)
-    ("C-c <deletechar>" . ein:worksheet-delete-cell)
-    ("M-n" . ein:worksheet-goto-next-input-km)
-    ("M-p" . ein:worksheet-goto-prev-input-km)))
+        ("<S-return>" . ein:worksheet-execute-cell-and-insert-below-km)
+        ("C-c <deletechar>" . ein:worksheet-delete-cell)
+        ("M-n" . ein:worksheet-goto-next-input-km)
+        ("M-p" . ein:worksheet-goto-prev-input-km)))
 
 (use-package ein-notebooklist
   :bind
@@ -1459,5 +1452,3 @@ when called interactively."
   (gdscript-use-tab-indents t)
   (gdscript-godot-executable
    (expand-file-name *godot-app-path*)))
-
-

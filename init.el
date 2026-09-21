@@ -52,7 +52,9 @@
     "/Library/Developer/CommandLineTools/usr/include/c++/v1/"))
 
 (defvar *additional-man-paths*
-  '("/usr/local/share/man"
+  '("/usr/share/man"
+    "/usr/local/share/man"
+    "/opt/share/man"
     "/opt/local/share/man"))
 
 (defvar *additional-texinfo-paths*
@@ -84,15 +86,19 @@
     (yaml "https://github.com/tree-sitter-grammars/tree-sitter-yaml.git" "master" "src"))
   "Grammar retrieval information to populate `treesit-language-source-alist'.")
 
-(defvar *org-babel-active-languages* '(jupyter lisp python R shell sql)
+(defvar *org-babel-active-languages* '(lisp python R shell sql)
   "ob-[lang].el packages to load together with Org Mode.")
 
 (defvar *texlive-bin-path* "/usr/bin"
   "Path to the TeXlive binaries.")
 
-(defvar *additional-bin-paths* '("~/.local/bin" "/usr/lib/odin" "/opt/local/bin" "/usr/local/bin")
+(defvar *additional-bin-paths*
+  '("~/.local/bin"
+    "/opt/local/bin"
+    "/usr/local/bin")
   "List of paths to additional binaries.")
 
+;; TODO This can be done in the respective use-package configs with the :mode keyword
 (defvar *additional-auto-modes*
   '(("\\.godot\\'" . conf-windows-mode)
     ("[Mm]akefile\\'" . makefile-gmake-mode)
@@ -104,15 +110,21 @@
     ("\\.lua\\'" . lua-ts-mode)
     ("\\.aws/credentials\\'" . conf-mode)
     ("\\.pgpass\\'" . conf-mode)
+    ("\\isyncrc\\'" . conf-mode)
     ("openbox/\\(autostart\\|environment\\)\\'" . shell-script-mode)
     ("\\.xml\\'" . sgml-mode)
     ("systemd/.*\\.\\(target\\|service\\|timer\\|mount\\|socket\\)\\'" . conf-windows-mode)
+    ("init.d/.*\\'" . shell-script-mode)
     ("\\.sbclrc\\'" . lisp-mode)))
+
+(defvar *additional-theme-path* (expand-file-name "themes" user-emacs-directory)
+  "Directory where the user can manually store additional theme packages.")
 
 (defvar *sql-product* 'postgres
   "The default SQL dialect in `sql-mode' buffers.")
 
 (defvar *sql-connection-alist*
+  ;; Just an example
   '(("postgres"
      (sql-product 'postgres)
      (sql-user "myname")
@@ -121,18 +133,15 @@
      (sql-port 5432)))
   "Database user/role configuration.")
 
-(defvar *ein-image-viewer* "/usr/bin/open -a Preview"
-  "Image viewing program used by the EIN package (with options).")
-
 (defvar *godot-app-path* "/usr/bin/redot"
   "Path to the Godot or Godot fork executable.")
 
 ;; Other settings
-(defvar *gc-bytes* (* 50 1024 1024) ; 50MB
+(defvar *gc-bytes* (* 50 1024 1024) ; 50MiB
   "Preferred heap threshold size to start garbage collection.")
 
-(defvar *custom-file-name* (expand-file-name "custom-file.el" user-emacs-directory)
-  "`customize' will save its settings in this file.
+(defvar *custom-file-name* "custom-file.el"
+  "`customize' will save its settings to this file.
 Set it to nil to append to this file.")
 
 (defvar *transparency-alpha* 98
@@ -167,8 +176,6 @@ Set it to nil to append to this file.")
   (interactive)
   (find-file-existing user-init-file))
 
-(defalias 'init-show 'lm/init-show)
-
 (defun lm/frame-resize-and-center (frame &optional width-fraction)
   "Resizes the frame to about two thirds of the screen."
   (interactive '((window-frame) 1.0))
@@ -178,7 +185,7 @@ Set it to nil to append to this file.")
      (top-left-x (+ (elt workarea 0) (/ (- (elt workarea 2) new-width) 2)))
      (top-left-y (elt workarea 1)))
     (set-frame-position (window-frame) top-left-x top-left-y)
-    ;; TODO: somehow it is not centered. Fringes problem
+    ;; TODO somehow it is not centered
     (set-frame-size (window-frame) new-width new-height t)))
 
 (defun lm/frame-resize-left (frame)
@@ -207,16 +214,18 @@ Set it to nil to append to this file.")
   "Cycles through `visual-line-mode', the simple default line-wrap,
 and line truncation."
   (interactive)
-  (cond (visual-line-mode
-     (visual-line-mode -1)
-     (toggle-truncate-lines -1))
-    (truncate-lines
-     (visual-line-mode 1)
-     (message "Visual Line Mode enabled"))
-    (t    ; state here = (not truncate-lines)
-     (toggle-truncate-lines 1))))
+  (cond
+   (visual-line-mode
+    (visual-line-mode -1)
+    (toggle-truncate-lines -1))
+   (truncate-lines
+    (visual-line-mode 1)
+    (message "Visual Line Mode enabled"))
+   (t    ; state here = (not truncate-lines)
+    (toggle-truncate-lines 1))))
 
 (defun lm/untabified-indent ()
+  "Used in hooks."
   (indent-tabs-mode -1))
 
 (defun lm/adjust-transparency (alpha &optional frame)
@@ -228,16 +237,6 @@ and line truncation."
     (set-frame-parameter frame 'alpha-background alpha)))
 
 (defalias 'adjust-transparency 'lm/adjust-transparency)
-
-(defun lm/macos-move-file-to-trash (path)
-  "Replacement to `move-file-to-trash' using the native MacOS 'Move
-to Bin' functionality. This is necessary if we want the 'Put
-Back' menu option to be available when right-clicking on items
-that have been moved to the Bin."
-  (ns-do-applescript
-   (format
-    "tell application \"Finder\" to move POSIX file \"%s\" to trash"
-    (directory-file-name (expand-file-name path)))))
 
 (defun lm/browse-url-of-dired-marked-files (&optional secondary)
   "Similar to `browse-url-of-dired-file', and identical on a sigle file.
@@ -282,7 +281,7 @@ MExcluded directories (space-separated):\s
 MExclude files with regexp: ")
   (setq exclude-dirs (string-split exclude-dirs nil t nil)
     exclude-dirs (append exclude-dirs *excluded-grep-directories*))
-  (if-let ((proj (project-current)))
+  (if-let* ((proj (project-current)))
       (let ((default-directory (project-root proj))
         (grep-format
          "grep --extended-regexp --color=auto --null -nHIr %s %s %s -e \"%s\" .")
@@ -294,28 +293,28 @@ MExclude files with regexp: ")
     (grep (format grep-format case-insensitive-option exclude-dir-options exclude-option regexp)))
     (message "(Buffer %s is not part of a project)" (buffer-name))))
 
-(defun lm/vterm-right (&optional arg)
-  "Displays `vterm' on the right of the screen, starting a terminal if necessary."
-  (interactive "P")
-  (if (= 0 (window-pixel-left))
-      (vterm-other-window arg)
-    (vterm arg)))
+(defun lm/fontify-notes ()
+  (font-lock-add-keywords
+   nil
+   '(("\\<\\(TODO\\)" 1 'font-lock-warning-face prepend)
+     ;; ("\\<\\(NOTE\\)" 1 'font-lock-warning-face prepend)
+     ("\\<\\(FIXME\\)" 1 'error prepend))))
 
 
 ;;;
-;;; Package management
+;;; Package manager setup
 ;;;
 
 
 (require 'package)
 
 ;; Add references to online repositories other than GNU ELPA
-(add-to-list 'package-archives '("nongnu" . "https://elpa.nongnu.org/nongnu/")) ; only effective with Emacs 28 or earlier
+(add-to-list 'package-archives '("nongnu" . "https://elpa.nongnu.org/nongnu/")) ; unnecessary with Emacs 29+
 (add-to-list 'package-archives '("melpa" . "https://melpa.org/packages/"))
 
 (package-initialize)
 
-;; Package management will be handled by use-package
+;; `use-package' was not part of Emacs in the old days
 (when (and (version< emacs-version "29.0.60")
        (not (package-installed-p 'use-package)))
   (package-refresh-contents)
@@ -324,26 +323,6 @@ MExclude files with regexp: ")
 ;; Keep ELPA keys up to date
 (use-package gnu-elpa-keyring-update
   :ensure t)
-
-
-;;;
-;;; `Customize' setup
-;;;
-
-
-(setq custom-file (expand-file-name *custom-file-name* user-emacs-directory))
-
-(unless (file-exists-p *custom-file-name*)
-  (make-empty-file *custom-file-name*))
-
-
-;;;
-;;; Process behavior of the current Emacs session
-;;;
-
-
-;; Set the heap threshold for garbage collection
-(customize-set-variable 'gc-cons-threshold *gc-bytes*)
 
 ;; Server configuration
 (use-package server
@@ -389,6 +368,7 @@ MExclude files with regexp: ")
 (bind-key "s-m s" #'window-toggle-side-windows)
 
 ;; Remap keys to more convenient commands
+(bind-key "C-x C-b" #'switch-to-buffer)
 (bind-key [remap kill-buffer] #'kill-current-buffer)
 (bind-key [remap kill-buffer] #'quit-window ; Never kill *scratch* by accident
       lisp-interaction-mode-map (string= (buffer-name) "*scratch*"))
@@ -405,26 +385,6 @@ MExclude files with regexp: ")
 (bind-key "C-c t" #'lm/vterm-right)
 (bind-key "C-x 4 k" #'lm/kill-buffer-other-window)
 
-;; Always visualize column numbers
-(column-number-mode)
-
-;; Replace/delete the active region when keys/backspace are pressed
-(delete-selection-mode)
-
-;; Follow symlinks when calling find-file (useful for git awareness)
-(customize-set-variable 'find-file-visit-truename t)
-
-;; Give more leeway to the fill column
-(customize-set-variable 'fill-column 80)
-
-;; No French spacing
-(customize-set-variable 'sentence-end-double-space nil)
-
-;; Quicken many confirmation prompts
-(if (boundp 'use-short-answers)
-    (customize-set-variable 'use-short-answers t)
-  (defalias 'yes-or-no-p 'y-or-n-p))
-
 ;; Mouse configuration
 
 (use-package mwheel
@@ -438,8 +398,8 @@ MExclude files with regexp: ")
   ;; active GUI window, to achieve Mac-like behavior (works under Gnome Shell
   ;; 3.x and 40-47)
   (when (eq (window-system) 'x)
-    (bind-key "<s-mouse-4>" #'mwheel-scroll)
-    (bind-key "<s-mouse-5>" #'mwheel-scroll)))
+    (bind-key "s-<mouse-4>" #'mwheel-scroll)
+    (bind-key "s-<mouse-5>" #'mwheel-scroll)))
 
 (use-package pixel-scroll
   :init
@@ -489,8 +449,22 @@ MExclude files with regexp: ")
 
 ;; Files customization
 (use-package files
+  :preface
+
+  (defun lm/macos-move-file-to-trash (path)
+    "Replacement to `move-file-to-trash' using the native MacOS 'Move
+to Bin' functionality. This is necessary if we want the 'Put
+Back' menu option to be available when right-clicking on items
+that have been moved to the Bin."
+    (ns-do-applescript
+     (format
+      "tell application \"Finder\" to move POSIX file \"%s\" to trash"
+      (directory-file-name (expand-file-name path)))))
+
   :custom
   (delete-by-moving-to-trash t)
+  (find-file-visit-truename t
+    "Follow symlinks when calling find-file (useful for git awareness)")
   :config
   ;; Trash behavior on MacOS
   (when (and delete-by-moving-to-trash
@@ -504,8 +478,8 @@ MExclude files with regexp: ")
 (use-package dired
   :bind
   (:map dired-mode-map
-    ("C-c a" . auto-revert-mode)
-    ("<mouse-2>" . dired-find-file))
+        ("C-c a" . auto-revert-mode)
+        ("<mouse-2>" . dired-find-file))
   :custom
   (dired-auto-revert-buffer t
     "Refresh the dired buffer whenever unburied")
@@ -522,10 +496,12 @@ MExclude files with regexp: ")
   (dired-mode . hl-line-mode)
   :config
   (require 'dired-x)
+  ;; FIXME This might actually be redundant: there is a native function for this!
   (advice-add 'browse-url-of-dired-file :override #'lm/browse-url-of-dired-marked-files))
 
 ;; Package Menu customization
 (use-package package
+  :commands (list-packages package-show-package-list)
   :hook
   (package-menu-mode . hl-line-mode))
 
@@ -538,7 +514,7 @@ MExclude files with regexp: ")
   ;; (org-agenda-files (mapcar #'expand-file-name *org-agenda-paths*))
   (org-confirm-babel-evaluate nil)
   (org-todo-keywords
-   '((sequence "TODO(t)" "WAITING(w)" "|" "CANCELLED(c)" "DONE(d)")))
+   '((sequence "TODO(t)" "STARTED(s)" "|" "CANCELLED(c)" "DONE(d)")))
   :custom-face
   ;; The default `org-indent' face inherits from fixed-pitch, rather than
   ;; default. Since the hidden indent characters appear on virtually every line,
@@ -551,19 +527,19 @@ MExclude files with regexp: ")
   :bind
   ("C-c a" . org-agenda)
   (:map org-mode-map
-    ("C-c l" . org-toggle-link-display)
-    ("C-c t" . org-tags-view)
-    ("M-p" . org-backward-element)
-    ("M-n" . org-forward-element)
-    ("M-{" . org-backward-paragraph)
-    ("M-}" . org-forward-paragraph))
+        ("C-c l" . org-toggle-link-display)
+        ("C-c t" . org-tags-view)
+        ("M-p" . org-backward-element)
+        ("M-n" . org-forward-element)
+        ("M-{" . org-backward-paragraph)
+        ("M-}" . org-forward-paragraph))
   :config
   ;; Additional code-block expansions
-  (dolist (elem '(("b" . "src bash")
-          ("conf" . "src conf")
-          ("el" . "src emacs-lisp")
-          ("py" . "src python")))
-    (add-to-list 'org-structure-template-alist elem))
+  (dolist (x '(("b" . "src bash")
+               ("conf" . "src conf")
+               ("el" . "src emacs-lisp")
+               ("py" . "src python")))
+    (add-to-list 'org-structure-template-alist x))
   ;; Adjust the LaTeX rendering scale multiplier
   (plist-put org-format-latex-options :scale *latex-preview-scaling-in-org*)
   ;; Load Additional Org Babel Languages
@@ -574,10 +550,10 @@ MExclude files with regexp: ")
 (use-package org-tempo
   :after org
   :config
-  (dolist (elem '(("t" . "title")
-          ("au" . "author")
-          ("d" . "date")))
-    (add-to-list 'org-tempo-keywords-alist elem)))
+  (dolist (x '(("t" . "title")
+               ("au" . "author")
+               ("d" . "date")))
+    (add-to-list 'org-tempo-keywords-alist x)))
 
 ;; Help buffer customization
 (use-package help
@@ -598,8 +574,8 @@ MExclude files with regexp: ")
   :hook
   (Info-mode . visual-line-mode)
   :custom
-  (Info-additional-directory-list
-   (append Info-additional-directory-list *additional-texinfo-paths*)))
+  (Info-directory-list
+   (append  *additional-texinfo-paths* Info-default-directory-list)))
 
 ;; Doc View configuration
 (use-package doc-view
@@ -610,6 +586,8 @@ MExclude files with regexp: ")
 
 ;; GUI browser configuration
 (use-package browse-url
+  :bind
+  ("C-c B" . browse-url)
   :custom
   (browse-url-browser-function *preferred-browser*))
 
@@ -627,8 +605,6 @@ MExclude files with regexp: ")
 ;;;
 
 
-;; TODO Set up `move-frame-functions' to correctly update the fullscreen position when switching screens
-
 (use-package emacs
   :preface
 
@@ -639,31 +615,75 @@ MExclude files with regexp: ")
       (insert-file-contents path)
       (buffer-string))))
 
+  (defun lm/make-path-string (path-env-var path-list)
+    (string-join
+     (list (string-join path-list path-separator)
+           (getenv path-env-var))))
+
   :custom
+  (gc-cons-threshold *gc-bytes*)
+  (read-process-output-max 1000000) ; TODO Experimental. See variable description.
   (tab-width 4)
   (line-spacing *global-line-spacing*)
-  (frame-resize-pixelwise t
-    "Resize window pixel-wise with mouse")
-  (visible-bell t
-    "System-dependent visual replacement for the beep warning
-sound (alternatively, check the mode-line-bell package)")
+  (visible-bell t)
+  (fill-column 80 "Give more leeway to the fill column")
+  (sentence-end-double-space nil "No French spacing")
   :config
-  (when (display-graphic-p)
-    ;; Resize window pixel-wise with mouse
-    (customize-set-variable 'frame-resize-pixelwise t)
-    ;; Optionally transparent frame
-    (lm/adjust-transparency *transparency-alpha*))
+  ;; Always visualize column numbers
+  (column-number-mode)
+  ;; Replace/delete the active region when keys/backspace are pressed
+  (delete-selection-mode)
+  ;; Quicken many confirmation prompts
+  (if (boundp 'use-short-answers)
+      (customize-set-variable 'use-short-answers t)
+    (defalias 'yes-or-no-p 'y-or-n-p))
+  ;; Add additional paths the exec-path list
+  (add-to-list 'exec-path (expand-file-name *texlive-bin-path*))
+  (dolist (path (nreverse (mapcar #'expand-file-name *additional-bin-paths*)))
+    (add-to-list 'exec-path path))
+  ;; Correspondingly update the process PATH variable
+  (setenv "PATH" (lm/make-path-string "PATH" exec-path))
+  ;; Also update MANPATH
+  (setenv "MANPATH"
+          (lm/make-path-string "MANPATH" (mapcar #'expand-file-name *additional-man-paths*)))
   ;; Replace the default scratch message
   (when (file-exists-p *initial-scratch-message*)
     (customize-set-variable
      'initial-scratch-message
-     (lm/string-from-file *initial-scratch-message*)))
-  ;; Frame size fix under Gnome (prevents occasional creation of very small frames)
-  (when (and (memq (window-system) '(x pgtk))
-             (string-equal "GNOME" (getenv "XDG_CURRENT_DESKTOP")))
-    (customize-set-variable 'initial-frame-alist '((width . 90) (height . 35)))
-    (customize-set-variable 'default-frame-alist '((width . 90) (height . 35)))
-    (set-frame-size nil 90 35)))
+     (lm/string-from-file *initial-scratch-message*))))
+
+;; TODO Set up `move-frame-functions' to correctly update the fullscreen position when switching screens
+(use-package frame
+  :config
+  ;; Adjustments to graphical frames
+  (when (display-graphic-p)
+    (customize-set-variable 'frame-resize-pixelwise t)
+    (lm/adjust-transparency *transparency-alpha*)
+    ;; Frame size fix under Gnome (prevents occasional creation of very small frames)
+    (when (and (memq (window-system) '(x pgtk))
+               (string-equal "GNOME" (getenv "XDG_CURRENT_DESKTOP")))
+      ;; Choose your favorite values depending on screen size
+      (let ((width 90) (height 35))
+        (customize-set-variable 'initial-frame-alist `((width . ,width) (height . ,height)))
+        (customize-set-variable 'default-frame-alist `((width . ,width) (height . ,height)))
+        (set-frame-size nil width height)))))
+
+(use-package cus-edit
+  :custom
+  ;; Isolate themes not managed by `package' or `use-package' (e.g., user-created ones)
+  (custom-file (expand-file-name *custom-file-name* user-emacs-directory))
+  (custom-theme-directory (or (and (file-exists-p *additional-theme-path*) *additional-theme-path*)
+                              custom-theme-directory))
+  :custom-face
+  ;; Add strike-through for emphasis
+  (custom-variable-obsolete
+   ((t (:inherit custom-variable-tag :strike-through t :weight normal))))
+  :config
+  ;; Create if needed and load customization file
+  (unless (file-exists-p custom-file)
+    (make-empty-file custom-file)
+    (write-region ";;; -*- lexical-binding: t -*-\n" nil custom-file nil 0))
+  (load custom-file))
 
 ;; Convert non-visible ^L (form feed) into a horizontal line
 (use-package page-break-lines
@@ -679,24 +699,17 @@ sound (alternatively, check the mode-line-bell package)")
   (display-time-default-load-average nil)
   (display-time-format "%a %d %b  %T"))
 
-;; Isolate themes not managed by `package' or `use-package' (e.g., user-created ones)
-(let ((theme-directory (expand-file-name "themes" user-emacs-directory)))
-  (when (file-exists-p theme-directory)
-    (customize-set-variable 'custom-theme-directory theme-directory)))
-
 ;; Custom face tweaks
 ;;
-;; For most people, it will suffice doing `M-x customize-faces' on the
-;; `default' face, (deselect Foreground and Background if active, so
-;; they don't interfere with changing the theme) and then applying a
-;; theme. However,
+;; For most people, it will suffice doing `M-x customize-faces' on the `default'
+;; face, (de-select Foreground and Background if active, so they don't interfere
+;; with changing the theme) and then applying a theme.
 ;;
-;; - the standard faces `fixed-pitch', `fixed-pitch-serif' and
-;;   `variable-pitch', inherited by many others, are defined with
-;;   generic font names that don't work everywhere. I customize them.
-;; - I reduce the height of `line-number' by 20% for aesthetic reasons.
-;; - I modify `custom-variable-obsolete' with a strike-through, again,
-;;   for emphasis.
+;; However, the standard faces `fixed-pitch', `fixed-pitch-serif' and
+;; `variable-pitch', inherited by many others, are hardcoded with generic font
+;; names that don't always result in nice fallbacks. Hence, the customization.
+;;
+;; I also reduce the height of `line-number' by 20% for aesthetic reasons.
 
 (use-package faces
   :custom-face
@@ -711,12 +724,7 @@ sound (alternatively, check the mode-line-bell package)")
   (line-number
    ((t (:inherit (shadow default) :height 0.8))))
   (line-number-current-line  ; make the height the same as line-number
-  ((t (:inherit line-number)))))
-
-(use-package cus-edit
-  :custom-face
-  (custom-variable-obsolete
-   ((t (:inherit custom-variable-tag :strike-through t :weight normal)))))
+   ((t (:inherit line-number)))))
 
 
 ;;;
@@ -732,35 +740,18 @@ sound (alternatively, check the mode-line-bell package)")
 
 ;; Set the environment locale in case Emacs defaults to nil or "C"
 ;; (this may happen on MacOS)
-(dolist (env-var '("LANG" "LANGUAGE" "LC_CTYPE" "LC_COLLATE"
-           "LC_TIME" "LC_MESSAGES" "LC_MONETARY"))
+(dolist (env-var '("LANG" "LANGUAGE" "LC_CTYPE" "LC_NUMERIC"
+                   "LC_TIME" "LC_COLLATE" "LC_MESSAGES" "LC_MONETARY"
+                   "LC_PAPER" "LC_NAME" "LC_MEASUREMENT"))
   (let ((locale (getenv env-var)))
     (when (or (null locale) (string= locale "C"))
       (setenv env-var "en_US.UTF-8"))))
 
 
 ;;;
-;;; Environment and Shell Configuration
+;;; Shell Configuration
 ;;;
 
-
-;; Add additional paths the exec-path list and update the process PATH variable
-(add-to-list 'exec-path (expand-file-name *texlive-bin-path*))
-(dolist (path *additional-bin-paths*)
-  (add-to-list 'exec-path (expand-file-name path)))
-
-(setenv "PATH"
-    (string-join
-     (list (string-join exec-path path-separator)
-           (getenv "PATH"))
-     path-separator))
-
-;; Also update man paths
-(setenv "MANPATH"
-    (string-join
-     (cons (getenv "MANPATH")
-           (mapcar #'expand-file-name *additional-man-paths*))
-     path-separator))
 
 (use-package term
   :preface
@@ -775,6 +766,15 @@ sound (alternatively, check the mode-line-bell package)")
 
 (use-package vterm
   :ensure t
+  :preface
+
+  (defun lm/vterm-right (&optional arg)
+    "Displays `vterm' in a window to the right, starting a terminal if necessary."
+    (interactive "P")
+    (if (= 0 (window-pixel-left))
+        (vterm-other-window arg)
+      (vterm arg)))
+
   :custom
   (vterm-max-scrollback 10000))
 
@@ -831,8 +831,8 @@ sound (alternatively, check the mode-line-bell package)")
     (customize-set-variable 'dashboard-set-footer nil))
   :bind
   (:map dashboard-mode-map
-   ("n" . dashboard-next-line)
-   ("p" . dashboard-previous-line)))
+        ("n" . dashboard-next-line)
+        ("p" . dashboard-previous-line)))
 
 ;; Avy: jump easily to any visible text in every frame/window
 (use-package avy
@@ -844,7 +844,7 @@ sound (alternatively, check the mode-line-bell package)")
 
 ;; Which Key: much needed pop-up help for prefix keymaps
 (use-package which-key
-  :ensure t  ; available starting with Emacs 30
+  :ensure t
   :diminish
   :config
   (which-key-mode))
@@ -877,10 +877,12 @@ sound (alternatively, check the mode-line-bell package)")
   (ivy-count-format "[%d / %d] ")
   (ivy-wrap t)
   (ivy-use-selectable-prompt t)
+  ;; Don't show . and .. when using (counsel-)find-file
+  (ivy-extra-directories nil)
   :config
   (ivy-mode))
 
-;; Counsel: apply the Ivy engine to all narrowing situations
+;; Counsel: apply Ivy to all narrowing situations
 (use-package counsel
   :ensure t
   :diminish
@@ -890,15 +892,16 @@ sound (alternatively, check the mode-line-bell package)")
   ;; The following replaces the simple Ivy narrowing of the native M-x,
   ;; visualizing keybindings and adding more Hydra actions
   ("M-x" . counsel-M-x)
-  ;; The following show previews of the buffer while browsing the list
-  ;; (compared to ivy-switch-buffer and ivy-switch-buffer-other-window)
+  ;; The following show buffer previews while browsing the list (compared to
+  ;; ivy-switch-buffer and ivy-switch-buffer-other-window)
   ("C-x C-b" . counsel-switch-buffer)
   ("C-x 4 b" . counsel-switch-buffer-other-window)
   ;; Other bindings
+  ("C-x d" . counsel-dired)
   ("C-c g" . counsel-git-grep)
   ("s-8 RET" . counsel-unicode-char))
 
-;; Prescient: frequency-based result rankings
+;; Prescient: frequency-based result rankings (FIXME It does more than that)
 (use-package prescient
   :ensure t
   :custom
@@ -908,7 +911,7 @@ sound (alternatively, check the mode-line-bell package)")
   ;; Keep the rankings between sessions
   (prescient-persist-mode))
 
-;; Interface to use the Prescient engine rankings with Ivy
+;; Interface to use the Prescient engine with Ivy
 (use-package ivy-prescient
   :ensure t
   :config
@@ -927,6 +930,12 @@ sound (alternatively, check the mode-line-bell package)")
 ;;;
 
 
+(use-package paren
+  :custom
+  ;; Show the line with the opening parenthesis, when not directly on screen
+  (show-paren-context-when-offscreen 'overlay))
+
+
 ;; Convenient minor modes for programming
 (use-package prog-mode
   :hook
@@ -934,7 +943,8 @@ sound (alternatively, check the mode-line-bell package)")
    (prog-mode . show-paren-mode)
    (prog-mode . display-line-numbers-mode)
    (prog-mode . electric-pair-local-mode)
-   (prog-mode . lm/untabified-indent)
+   (prog-mode . lm/fontify-notes)
+   (prog-mode . lm/untabified-indent) ; TODO It might affect modes that require TABs
    (prog-mode . (lambda () (add-hook 'before-save-hook #'whitespace-cleanup)))))
 
 ;; Tree-Sitter grammars configuration
@@ -1002,55 +1012,27 @@ sound (alternatively, check the mode-line-bell package)")
 ;; Company: inline autocompletion engine
 (use-package company
   :ensure t
-  :ensure yasnippet
+  ;; :ensure yasnippet
   :bind
   (:map company-active-map
-    ("M-n" . nil)
-    ("M-p" . nil)
-    ("C-n" . company-select-next-or-abort)
-    ("C-p" . company-select-previous-or-abort))
+        ("M-n" . nil)
+        ("M-p" . nil)
+        ("C-n" . company-select-next-or-abort)
+        ("C-p" . company-select-previous-or-abort))
   :custom
+  (company-backends '((company-capf company-dabbrev-code)))
   (company-selection-wrap-around t)
   (company-idle-delay 0.0)
   (company-minimum-prefix-length 1)
   :hook
   (prog-mode . company-mode)
-  (prog-mode . yas-minor-mode)
-  :config
-  ;; conflicts with eglot+clangd
-  (customize-set-variable 'company-backends
-    (remq 'company-clang company-backends)))
+  (prog-mode . yas-minor-mode))
 
 ;; Eldoc configuration
 (use-package eldoc
   :custom
   (eldoc-echo-area-prefer-doc-buffer t)
   (eldoc-documentation-strategy 'eldoc-documentation-compose-eagerly))
-
-;; RealGUD configuration
-(use-package realgud
-  :ensure t
-  :bind
-  (:map
-   python-mode-map
-   ("C-x C-a C-r" . realgud:pdb)
-   ("C-x C-a C-a" . realgud:attach-cmd-buffer)
-   :map
-   c-mode-map
-   ("C-x C-a C-r" . realgud:gdb)
-   ("C-x C-a C-a" . realgud:attach-cmd-buffer)
-   :map
-   c-ts-mode-map
-   ("C-x C-a C-r" . realgud:gdb)
-   ("C-x C-a C-a" . realgud:attach-cmd-buffer)
-   :map
-   c++-mode-map
-   ("C-x C-a C-r" . realgud:gdb)
-   ("C-x C-a C-a" . realgud:attach-cmd-buffer)
-   :map
-   c++-ts-mode-map
-   ("C-x C-a C-r" . realgud:gdb)
-   ("C-x C-a C-a" . realgud:attach-cmd-buffer)))
 
 ;; CSV Mode - Support for column-wise CSV-file visualization
 (use-package csv-mode
@@ -1068,11 +1050,14 @@ sound (alternatively, check the mode-line-bell package)")
   :ensure t
   :bind
   (:map eglot-mode-map
-    ("S-<f6>" . eglot-rename)
-    ("C-c e e" . eglot)
-    ("C-c e r" . eglot-reconnect)
-    ("C-c e s" . eglot-shutdown)
-    ("C-c e f" . eglot-format))
+        ("S-<f6>" . eglot-rename)
+        ("C-c e e" . eglot)
+        ("C-c e r" . eglot-reconnect)
+        ("C-c e s" . eglot-shutdown)
+        ("C-c e f" . eglot-format)
+        ("C-c e a" . eglot-code-actions))
+  :custom
+  (eglot-autoshutdown t)
   :hook
   ((gdscript-mode gdscript-ts-mode) . eglot-ensure)
   ((c-mode c-ts-mode c++-mode c++-ts-mode) . eglot-ensure)
@@ -1103,8 +1088,8 @@ sound (alternatively, check the mode-line-bell package)")
   :hook
   (sql-mode . sqlind-minor-mode)
   :bind (:map sql-mode-map
-          ("C-c C-p" . sql-connect)
-          ("C-<return>" . sql-send-paragraph)))
+              ("C-c C-p" . sql-connect)
+              ("C-<return>" . sql-send-paragraph)))
 
 ;; ESS - Emacs Speaks Statistics: R and R Markdown suite
 
@@ -1120,19 +1105,15 @@ must be installed at a minimum."
   (message "... done!"))
 
 (use-package ess
-  :preface
-  (defun insert-pipe ()
-    "Insert the pipe (%>%) operator at point, as defined by the magrittr
-package."
-    (interactive)
-    (insert "%>% "))
   :ensure t
   :preface
+
   (defun insert-pipe ()
     "Insert the pipe (%>%) operator at point, as defined by the magrittr
 package."
     (interactive)
     (insert "%>% "))
+
   :custom
   (ess-use-ido nil)
   (ess-style 'RStudio)
@@ -1146,7 +1127,7 @@ package."
 ;; Poly-R: R-Markdown support based on poly-mode
 (use-package poly-R
   :ensure t
-  :after ess)
+  :after (ess))
 
 ;; Web dev configuration
 
@@ -1205,6 +1186,18 @@ when called interactively."
     (backward-paragraph)
     (forward-line)))
 
+
+(defun lm/python-shell-dir-symbol-under-point (&optional process msg)
+  "Send the current symbol under point as an argument of the Python dir builtin.
+
+See `python-shell-send-string' for an explanation of the optional arguments."
+  (interactive (list current-prefix-arg t))
+  (let ((process (or process (python-shell-get-process-or-error msg)))
+        (symbol (symbol-under-point)))
+    (with-current-buffer (process-buffer process)
+      (python-shell-send-string (format "dir(%s)" symbol) process msg))))
+
+
 ;; TODO use `python-shell-send-block' (Emacs 30+) instead of
 ;; `python-shell-send-paragraph-or-region'
 ;; UPDATE: not really. It doesn't do the same thing. But looking at its code
@@ -1224,13 +1217,16 @@ when called interactively."
    ("C-c C-b" . python-shell-send-buffer)
    ("C-c C-c" . python-shell-send-paragraph-or-region))
   :init ; these can be done with local variables
+  (setenv "PYTHON_BASIC_REPL" "TRUE") ; use inferior-shell completion
   (setenv "PYTHONPATH"
       (string-join
        (mapcar #'expand-file-name *additional-python-source-paths*)
        path-separator))
-  (when (file-directory-p *python-virtual-environment-home-path*)
-    ;; The easiest way to let pyvenv etc. know where to create virtual environments
-    (setenv "WORKON_HOME" (expand-file-name *python-virtual-environment-home-path*))))
+  (if (file-directory-p *python-virtual-environment-home-path*)
+      ;; The easiest way to let pyvenv etc. know where to create virtual environments
+      (setenv "WORKON_HOME" (expand-file-name *python-virtual-environment-home-path*))
+    (message "%s does not exist. Cannot set WORKON_HOME."
+             (expand-file-name *python-virtual-environment-home-path*))))
 
 ;; Activate and make the inferior shell aware of virtual environments
 ;; FIXME: I don't remember the meaning of hook and shell specifications
@@ -1257,22 +1253,18 @@ when called interactively."
 ;; EIN: Jupyter support (experimental setup: doesn't support lsp)
 (use-package ein
   :ensure t
+  :commands ein:jupyter-server-start
   :custom
   (ein:output-area-inlined-images t)
-  (ein:jupyter-default-kernel *python-interpreter-binary*)
-  :init
-  ;; (with-eval-after-load 'mailcap
-    ;; (add-to-list 'mailcap-user-mime-data '((viewer . (concat *ein-image-viewer* " %s"))
-                       ;; (type . "image/png"))))
-  )
+  (ein:jupyter-default-kernel *python-interpreter-binary*))
 
 (use-package ein-notebook
   :bind
   (:map ein:notebook-mode-map
-    ("<S-return>" . ein:worksheet-execute-cell-and-insert-below-km)
-    ("C-c <deletechar>" . ein:worksheet-delete-cell)
-    ("M-n" . ein:worksheet-goto-next-input-km)
-    ("M-p" . ein:worksheet-goto-prev-input-km)))
+        ("<S-return>" . ein:worksheet-execute-cell-and-insert-below-km)
+        ("C-c <deletechar>" . ein:worksheet-delete-cell)
+        ("M-n" . ein:worksheet-goto-next-input-km)
+        ("M-p" . ein:worksheet-goto-prev-input-km)))
 
 (use-package ein-notebooklist
   :bind
@@ -1287,30 +1279,27 @@ when called interactively."
     (c-set-style "stroustrup"))
 
   :hook
-  ((c-mode c++-mode c-or-c++-mode) . lm/untabified-indent)
   ((c-mode c++-mode c-or-c++-mode) . lm/c-set-default-style)
   :bind
   (:map c-mode-map
-    ("<f7>" . compile)
-    ("<f5>" . gud-gdb)
-  :map c++-mode-map
-    ("<f7>" . compile)
-    ("<f5>" . gud-gdb)))
+        ("<f7>" . compile)
+        ("<f5>" . gud-gdb))
+  (:map c++-mode-map
+        ("<f7>" . compile)
+        ("<f5>" . gud-gdb)))
 
 ;; Unlike for other languages (Python), c-ts-mode and c++-ts-mode are their own package
 (use-package c-ts-mode
-  :hook
-  ((c-ts-mode c++-ts-mode c-or-c++-ts-mode) . lm/untabified-indent)
   :custom
   (c-ts-mode-indent-offset 4)
   (c-ts-mode-indent-style 'bsd)
   :bind
   (:map c-ts-mode-map
-    ("<f7>" . compile)
-    ("<f5>" . gud-gdb)
-   :map c++-ts-mode-map
-    ("<f7>" . compile)
-    ("<f5>" . gud-gdb))
+        ("<f7>" . compile)
+        ("<f5>" . gud-gdb))
+  (:map c++-ts-mode-map
+        ("<f7>" . compile)
+        ("<f5>" . gud-gdb))
   ;; :config
   ;; TODO The problem of feint-overwriting completions could be solved customizing
   ;; `company-capf-disabled-functions'. Worth a look.
@@ -1321,20 +1310,43 @@ when called interactively."
 (use-package make-mode
   :bind
   (:map makefile-mode-map
-    ("<f7>" . compile)
-    ("<f5>" . gud-gdb))
+        ("<f7>" . compile)
+        ("<f5>" . gud-gdb))
   :hook
-  (make-mode . indent-tabs-mode))
+  ;; Took me a while to figure out that the name is not "make-mode-hook"!
+  (makefile-mode . indent-tabs-mode))
 
 (use-package compile
   :custom
   (compile-command "make -kj "))
 
 ;; Native debugger interface (`gud')
-
+;; FIXME gdb-mi and gud-gdb are *not* the same!
 (use-package gdb-mi
+  :preface
+
+  (defun lm/tweak-gdb-locals-mode ()
+    (toggle-truncate-lines 1)
+    (text-scale-decrease 2))
+
+  :commands gdb
+  :hook
+  (gdb-locals-mode . lm/tweak-gdb-locals-mode)
+  (gdb-many-windows . tool-bar-mode)
   :custom
-  (gud-gdb-command-name (format "%s -i=mi" *gdb-binary*)))
+  (gud-gdb-command-name (format "%s -i=mi" *gdb-binary*))
+  (gdb-restore-window-configuration-after-quit t)
+  ;; (gdb-debuginfod-enable-setting nil)
+  (gdb-show-main t)
+  :init
+  (advice-add 'gdb-reset :after (lambda () (tool-bar-mode 'toggle)))
+  :config
+  (gdb-many-windows))
+
+
+(use-package gud
+  :custom
+  (gud-gud-gdb-command-name (format "%s --fullname -i=mi" *gdb-binary*)))
 
 ;; Company backend for C/C++ headers
 (use-package company-c-headers
@@ -1342,7 +1354,6 @@ when called interactively."
   :after company
   :config
   (add-to-list 'company-backends 'company-c-headers)
-  ;; Ad-hoc config (should cover most cases)
   (dolist (path *additional-include-paths*)
     (add-to-list 'company-c-headers-path-system (expand-file-name path))))
 
@@ -1357,7 +1368,6 @@ when called interactively."
 (use-package glsl-mode
   :ensure t
   :hook
-  (glsl-mode . lm/untabified-indent)
   ;; `glsl-mode' uses the `cc-mode' engine
   (glsl-mode . lm/c-set-default-style))
 
@@ -1367,6 +1377,7 @@ when called interactively."
   :preface
 
   (defun lm/odin-project-name ()
+    "TODO Unused"
     (interactive)
     (save-mark-and-excursion
       (goto-char (point-min))
@@ -1378,12 +1389,11 @@ when called interactively."
     (interactive)
     (compile (format "odin build . -debug -o:none")))
 
-  :load-path "~/.local/share/emacs/lisp/"
+  ;; TODO In Emacs 31+ one could use `user-lisp-directory' instead
+  :load-path "~/.local/share/emacs/lisp/odin-mode/"
   :commands odin-mode
-  :hook
-  (odin-mode . lm/untabified-indent)
   :init
-  (setenv "ODIN_ROOT" "/usr/lib/odin")
+  (setenv "ODIN_ROOT" (expand-file-name "~/.local/bin/Odin"))
   :bind (:map odin-mode-map
               ("<f7>" . lm/odin-compile)))
 
@@ -1408,7 +1418,8 @@ when called interactively."
   (scheme-program-name *scheme-binary*))
 
 (use-package geiser
-  :ensure t)
+  :ensure t
+  :commands (geiser-mode run-geiser))
 
 (use-package geiser-guile
   :ensure t
@@ -1426,24 +1437,19 @@ when called interactively."
 ;; - the original free HTML version at:
 ;;   https://mitpress.mit.edu/sites/default/files/sicp/index.html
 (use-package sicp
-  :ensure t)
+  :ensure t
+  ;; Hack to avoid the warning, due to the lack of the `lexical-binding' cookie
+  ;; in sicp.el. `info' still sees the document.
+  :defer t)
 
 ;; GDScript support
 (use-package gdscript-mode
   :ensure t
   :bind
   (:map gdscript-mode-map
-    ("C-c <" . gdscript-indent-shift-left)
-    ("C-c >" . gdscript-indent-shift-right))
+        ;; Match `python-mode' keybindings
+        ("C-c <" . gdscript-indent-shift-left)
+        ("C-c >" . gdscript-indent-shift-right))
   :custom
   (gdscript-use-tab-indents t)
-  (gdscript-godot-executable
-   (expand-file-name *godot-app-path*)))
-
-
-;;;
-;;; Load `Customize' setup
-;;;
-
-
-(load-file custom-file)
+  (gdscript-godot-executable (expand-file-name *godot-app-path*)))

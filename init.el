@@ -1298,10 +1298,32 @@ when called interactively."
   (compile-command "make -kj "))
 
 ;; Native debugger interface (`gud')
-
+;; FIXME gdb-mi and gud-gdb are *not* the same!
 (use-package gdb-mi
+  :preface
+
+  (defun lm/tweak-gdb-locals-mode ()
+    (toggle-truncate-lines 1)
+    (text-scale-decrease 2))
+
+  :commands gdb
+  :hook
+  (gdb-locals-mode . lm/tweak-gdb-locals-mode)
+  (gdb-many-windows . tool-bar-mode)
   :custom
-  (gud-gdb-command-name (format "%s -i=mi" *gdb-binary*)))
+  (gud-gdb-command-name (format "%s -i=mi" *gdb-binary*))
+  (gdb-restore-window-configuration-after-quit t)
+  ;; (gdb-debuginfod-enable-setting nil)
+  (gdb-show-main t)
+  :init
+  (advice-add 'gdb-reset :after (lambda () (tool-bar-mode 'toggle)))
+  :config
+  (gdb-many-windows))
+
+
+(use-package gud
+  :custom
+  (gud-gud-gdb-command-name (format "%s --fullname -i=mi" *gdb-binary*)))
 
 ;; Company backend for C/C++ headers
 (use-package company-c-headers

@@ -233,16 +233,6 @@ and line truncation."
 
 (defalias 'adjust-transparency 'lm/adjust-transparency)
 
-(defun lm/macos-move-file-to-trash (path)
-  "Replacement to `move-file-to-trash' using the native MacOS 'Move
-to Bin' functionality. This is necessary if we want the 'Put
-Back' menu option to be available when right-clicking on items
-that have been moved to the Bin."
-  (ns-do-applescript
-   (format
-    "tell application \"Finder\" to move POSIX file \"%s\" to trash"
-    (directory-file-name (expand-file-name path)))))
-
 (defun lm/browse-url-of-dired-marked-files (&optional secondary)
   "Similar to `browse-url-of-dired-file', and identical on a sigle file.
 But when files are marked, it opens all of them appropriately."
@@ -453,8 +443,22 @@ MExclude files with regexp: ")
 
 ;; Files customization
 (use-package files
+  :preface
+
+  (defun lm/macos-move-file-to-trash (path)
+    "Replacement to `move-file-to-trash' using the native MacOS 'Move
+to Bin' functionality. This is necessary if we want the 'Put
+Back' menu option to be available when right-clicking on items
+that have been moved to the Bin."
+    (ns-do-applescript
+     (format
+      "tell application \"Finder\" to move POSIX file \"%s\" to trash"
+      (directory-file-name (expand-file-name path)))))
+
   :custom
   (delete-by-moving-to-trash t)
+  (find-file-visit-truename t
+    "Follow symlinks when calling find-file (useful for git awareness)")
   :config
   ;; Trash behavior on MacOS
   (when (and delete-by-moving-to-trash
